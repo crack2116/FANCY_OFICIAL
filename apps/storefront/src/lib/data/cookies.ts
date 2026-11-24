@@ -111,6 +111,7 @@ export const setAuthToken = async (token: string) => {
     shouldUseSecureCookies(),
   ])
   cookies.set("_medusa_jwt", token, {
+    path: "/",
     maxAge: 60 * 60 * 24 * 7,
     httpOnly: true,
     sameSite: "lax",
@@ -121,6 +122,7 @@ export const setAuthToken = async (token: string) => {
 export const removeAuthToken = async () => {
   const cookies = await nextCookies()
   cookies.set("_medusa_jwt", "", {
+    path: "/",
     maxAge: -1,
   })
 }
@@ -184,6 +186,7 @@ export const setCartId = async (cartId: string) => {
     shouldUseSecureCookies(),
   ])
   cookies.set("_medusa_cart_id", cartId, {
+    path: "/",
     maxAge: 60 * 60 * 24 * 7,
     httpOnly: true,
     sameSite: "lax",
@@ -194,6 +197,7 @@ export const setCartId = async (cartId: string) => {
 export const removeCartId = async () => {
   const cookies = await nextCookies()
   cookies.set("_medusa_cart_id", "", {
+    path: "/",
     maxAge: -1,
   })
 }

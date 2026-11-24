@@ -7,6 +7,10 @@ import { mapKeys } from "lodash"
 import React, { useEffect, useMemo, useState } from "react"
 import AddressSelect from "../address-select"
 import CountrySelect from "../country-select"
+import GpsLocationButton, {
+  CapturedGpsPayload,
+  SavedGpsLocation,
+} from "../gps-location-button"
 
 const ShippingAddress = ({
   customer,
@@ -19,6 +23,20 @@ const ShippingAddress = ({
   checked: boolean
   onChange: () => void
 }) => {
+  const countriesInRegion = useMemo(
+    () => cart?.region?.countries?.map((c) => c.iso_2),
+    [cart?.region]
+  )
+
+  const defaultCountryCode = useMemo(
+    () =>
+      cart?.shipping_address?.country_code ||
+      (countriesInRegion?.includes("pe")
+        ? "pe"
+        : countriesInRegion?.[0] || ""),
+    [cart?.shipping_address?.country_code, countriesInRegion]
+  )
+
   const [formData, setFormData] = useState<Record<string, string>>({
     "shipping_address.first_name": cart?.shipping_address?.first_name || "",
     "shipping_address.last_name": cart?.shipping_address?.last_name || "",
@@ -26,16 +44,14 @@ const ShippingAddress = ({
     "shipping_address.company": cart?.shipping_address?.company || "",
     "shipping_address.postal_code": cart?.shipping_address?.postal_code || "",
     "shipping_address.city": cart?.shipping_address?.city || "",
-    "shipping_address.country_code": cart?.shipping_address?.country_code || "",
+    "shipping_address.country_code": defaultCountryCode,
     "shipping_address.province": cart?.shipping_address?.province || "",
     "shipping_address.phone": cart?.shipping_address?.phone || "",
     email: cart?.email || "",
   })
 
-  const countriesInRegion = useMemo(
-    () => cart?.region?.countries?.map((c) => c.iso_2),
-    [cart?.region]
-  )
+  const savedGps = (cart?.metadata as Record<string, unknown> | undefined)
+    ?.fancypets_gps_location as SavedGpsLocation | undefined
 
   // check if customer has saved addresses that are in the current region
   const addressesInRegion = useMemo(
@@ -59,7 +75,8 @@ const ShippingAddress = ({
         "shipping_address.company": address?.company || "",
         "shipping_address.postal_code": address?.postal_code || "",
         "shipping_address.city": address?.city || "",
-        "shipping_address.country_code": address?.country_code || "",
+        "shipping_address.country_code":
+          address?.country_code || defaultCountryCode,
         "shipping_address.province": address?.province || "",
         "shipping_address.phone": address?.phone || "",
       }))
@@ -95,6 +112,22 @@ const ShippingAddress = ({
     })
   }
 
+  const handleGpsCaptured = (gps: CapturedGpsPayload) => {
+    setFormData((prevState) => ({
+      ...prevState,
+      "shipping_address.address_1":
+        gps.address || prevState["shipping_address.address_1"],
+      "shipping_address.country_code":
+        prevState["shipping_address.country_code"] || defaultCountryCode,
+      "shipping_address.province":
+        gps.province || prevState["shipping_address.province"],
+      "shipping_address.city":
+        gps.city || prevState["shipping_address.city"],
+      "shipping_address.postal_code":
+        gps.postalCode || prevState["shipping_address.postal_code"],
+    }))
+  }
+
   return (
     <>
       {customer && (addressesInRegion?.length || 0) > 0 && (
@@ -115,6 +148,14 @@ const ShippingAddress = ({
           />
         </Container>
       )}
+      <div className="mb-5">
+        <GpsLocationButton
+          mode="address"
+          persistToCart
+          initialLocation={savedGps}
+          onLocationCaptured={handleGpsCaptured}
+        />
+      </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input
           label={t("address.field.firstName")}
@@ -134,41 +175,6 @@ const ShippingAddress = ({
           required
           data-testid="shipping-last-name-input"
         />
-        <Input
-          label={t("address.field.address1")}
-          name="shipping_address.address_1"
-          autoComplete="address-line1"
-          value={formData["shipping_address.address_1"]}
-          onChange={handleChange}
-          required
-          data-testid="shipping-address-input"
-        />
-        <Input
-          label={t("address.field.company")}
-          name="shipping_address.company"
-          value={formData["shipping_address.company"]}
-          onChange={handleChange}
-          autoComplete="organization"
-          data-testid="shipping-company-input"
-        />
-        <Input
-          label={t("address.field.postalCode")}
-          name="shipping_address.postal_code"
-          autoComplete="postal-code"
-          value={formData["shipping_address.postal_code"]}
-          onChange={handleChange}
-          required
-          data-testid="shipping-postal-code-input"
-        />
-        <Input
-          label={t("address.field.city")}
-          name="shipping_address.city"
-          autoComplete="address-level2"
-          value={formData["shipping_address.city"]}
-          onChange={handleChange}
-          required
-          data-testid="shipping-city-input"
-        />
         <CountrySelect
           name="shipping_address.country_code"
           autoComplete="country"
@@ -185,6 +191,41 @@ const ShippingAddress = ({
           value={formData["shipping_address.province"]}
           onChange={handleChange}
           data-testid="shipping-province-input"
+        />
+        <Input
+          label={t("address.field.city")}
+          name="shipping_address.city"
+          autoComplete="address-level2"
+          value={formData["shipping_address.city"]}
+          onChange={handleChange}
+          required
+          data-testid="shipping-city-input"
+        />
+        <Input
+          label={t("address.field.postalCode")}
+          name="shipping_address.postal_code"
+          autoComplete="postal-code"
+          value={formData["shipping_address.postal_code"]}
+          onChange={handleChange}
+          required
+          data-testid="shipping-postal-code-input"
+        />
+        <Input
+          label={t("address.field.address1")}
+          name="shipping_address.address_1"
+          autoComplete="address-line1"
+          value={formData["shipping_address.address_1"]}
+          onChange={handleChange}
+          required
+          data-testid="shipping-address-input"
+        />
+        <Input
+          label={t("address.field.company")}
+          name="shipping_address.company"
+          value={formData["shipping_address.company"]}
+          onChange={handleChange}
+          autoComplete="organization"
+          data-testid="shipping-company-input"
         />
       </div>
       <div className="my-6">

@@ -12,6 +12,7 @@ import MedusaRadio from "@modules/common/components/radio"
 import { Button, clx, Heading, Text } from "@modules/common/components/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
+import GpsLocationButton, { SavedGpsLocation } from "../gps-location-button"
 
 const PICKUP_OPTION_ON = "__PICKUP_ON"
 const PICKUP_OPTION_OFF = "__PICKUP_OFF"
@@ -83,6 +84,17 @@ const Shipping: React.FC<ShippingProps> = ({
   const [shippingMethodId, setShippingMethodId] = useState<string | null>(
     cart.shipping_methods?.at(-1)?.shipping_option_id || null
   )
+  const savedGps = (cart.metadata as Record<string, unknown> | undefined)
+    ?.fancypets_gps_location as SavedGpsLocation | undefined
+  const [gpsSummary, setGpsSummary] = useState<SavedGpsLocation | undefined>(
+    savedGps
+  )
+
+  useEffect(() => {
+    if (savedGps) {
+      setGpsSummary(savedGps)
+    }
+  }, [savedGps])
 
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -422,6 +434,31 @@ const Shipping: React.FC<ShippingProps> = ({
             </div>
           )}
 
+          <div className="mt-4 pt-4 border-t border-[#EFECE6]">
+            <div className="mb-3">
+              <span className="font-semibold text-sm text-[#0F352E] block">
+                Ubicación por GPS
+              </span>
+              <span className="text-xs text-[#6B7280]">
+                Agrega tu ubicación exacta para coordinar tu envío o recojo. Al presionar el botón, tu navegador pedirá permitir la ubicación.
+              </span>
+            </div>
+            <GpsLocationButton
+              mode="delivery"
+              persistToCart
+              initialLocation={gpsSummary}
+              onLocationCaptured={(captured) =>
+                setGpsSummary({
+                  latitude: captured.latitude,
+                  longitude: captured.longitude,
+                  accuracy: captured.accuracy,
+                  address: captured.address,
+                  mapsUrl: captured.mapsUrl,
+                })
+              }
+            />
+          </div>
+
           <div>
             <ErrorMessage
               error={error}
@@ -443,8 +480,8 @@ const Shipping: React.FC<ShippingProps> = ({
         cart &&
         (cart.shipping_methods?.length ?? 0) > 0 && (
           <div className="mt-5 pt-5 border-t border-[#EFECE6]">
-            <div className="flex flex-col">
-              <Text className="text-xs font-semibold uppercase tracking-wider text-[#6B7280] mb-1.5">
+            <div className="flex flex-col gap-1.5">
+              <Text className="text-xs font-semibold uppercase tracking-wider text-[#6B7280] mb-0.5">
                 {t("checkout.delivery.methodSummary")}
               </Text>
               <Text className="text-sm font-medium text-[#111827]">
@@ -456,6 +493,19 @@ const Shipping: React.FC<ShippingProps> = ({
                   })}
                 </span>
               </Text>
+              {gpsSummary?.mapsUrl && (
+                <Text className="text-xs text-[#4B5563]">
+                  Ubicación GPS: {gpsSummary.address || "Coordenadas capturadas"}{" "}
+                  <a
+                    href={gpsSummary.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-[#F36F21] hover:text-[#D95D14] underline underline-offset-2"
+                  >
+                    Ver en Google Maps
+                  </a>
+                </Text>
+              )}
             </div>
           </div>
         )

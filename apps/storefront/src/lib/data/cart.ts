@@ -36,10 +36,6 @@ export async function retrieveCart(cartId?: string, fields?: string) {
     ...(await getAuthHeaders()),
   }
 
-  const next = {
-    ...(await getCacheOptions("carts")),
-  }
-
   return await sdk.client
     .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${id}`, {
       method: "GET",
@@ -47,8 +43,7 @@ export async function retrieveCart(cartId?: string, fields?: string) {
         fields,
       },
       headers,
-      next,
-      cache: "force-cache",
+      cache: "no-store",
     })
     .then(({ cart }: { cart: HttpTypes.StoreCart }) => cart)
     .catch(() => null)
@@ -303,7 +298,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
     if (!formData) {
       throw publicError("UNKNOWN", "setAddresses called without form data")
     }
-    const cartId = getCartId()
+    const cartId = await getCartId()
     if (!cartId) {
       throw publicError("CART_NOT_FOUND", "No cart cookie when setting addresses")
     }
@@ -347,9 +342,10 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
     return t("checkout.address.error")
   }
 
-  redirect(
-    `/${formData.get("shipping_address.country_code")}/checkout?step=delivery`
-  )
+  const countryCode =
+    String(formData.get("shipping_address.country_code") || "").trim() || "pe"
+
+  redirect(`/${countryCode}/checkout?step=delivery`)
 }
 
 /**
@@ -370,25 +366,60 @@ export async function placeOrder(cartId?: string) {
 
   const cartRes = await sdk.store.cart
     .complete(id, {}, headers)
-    .then(async (cartRes) => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-      return cartRes
-    })
     .catch(medusaError)
 
   if (cartRes?.type === "order") {
     const countryCode =
-      cartRes.order.shipping_address?.country_code?.toLowerCase()
+      cartRes.order.shipping_address?.country_code?.toLowerCase() || "pe"
 
     const orderCacheTag = await getCacheTag("orders")
     revalidateTag(orderCacheTag)
 
-    removeCartId()
+    await removeCartId()
     redirect(`/${countryCode}/order/${cartRes?.order.id}/confirmed`)
   }
 
   return cartRes.cart
+}
+
+export async function saveCartGpsLocation(location: {
+  latitude: number
+  longitude: number
+  accuracy?: number
+  address?: string
+  reference?: string
+  mapsUrl: string
+}) {
+  const cart = await retrieveCart(undefined, "id,metadata")
+
+  if (!cart?.id) {
+    throw publicError(
+      "CART_NOT_FOUND",
+      "No cart cookie when saving GPS location"
+    )
+  }
+
+  const existingMetadata =
+    cart.metadata && typeof cart.metadata === "object"
+      ? (cart.metadata as Record<string, unknown>)
+      : {}
+
+  await updateCart({
+    metadata: {
+      ...existingMetadata,
+      fancypets_gps_location: {
+        latitude: location.latitude,
+        longitude: location.longitude,
+        accuracy: location.accuracy,
+        address: location.address || "",
+        reference: location.reference || "",
+        mapsUrl: location.mapsUrl,
+        captured_at: new Date().toISOString(),
+      },
+    },
+  })
+
+  return { ok: true }
 }
 
 /**
