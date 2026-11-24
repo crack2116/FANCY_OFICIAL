@@ -50,12 +50,15 @@ function AddressBlock({
   ])
 
   return (
-    <div data-testid={testId}>
+    <div className="min-w-0" data-testid={testId}>
       <p className="txt-medium-plus text-ui-fg-base mb-1">{title}</p>
       {lines.length > 0 ? (
         <address className="not-italic flex flex-col">
           {lines.map((line, index) => (
-            <span key={`${testId}-${index}`} className="txt-medium text-ui-fg-subtle">
+            <span
+              key={`${testId}-${index}`}
+              className="txt-medium text-ui-fg-subtle break-words"
+            >
               {line}
             </span>
           ))}
@@ -67,8 +70,18 @@ function AddressBlock({
   )
 }
 
+type OrderGpsMetadata = {
+  address?: string
+  reference?: string
+  mapsUrl?: string
+}
+
 const OrderDelivery = ({ order }: { order: HttpTypes.StoreOrder }) => {
   const shippingMethod = order.shipping_methods?.[0]
+  const gps = (order.metadata as Record<string, unknown> | undefined)
+    ?.fancypets_gps_location as OrderGpsMetadata | undefined
+  const safeMapsUrl =
+    gps?.mapsUrl && /^https?:\/\//i.test(gps.mapsUrl) ? gps.mapsUrl : null
 
   return (
     <section aria-labelledby="order-delivery-heading" data-testid="order-delivery">
@@ -88,13 +101,13 @@ const OrderDelivery = ({ order }: { order: HttpTypes.StoreOrder }) => {
             testId="billing-address-summary"
           />
         </div>
-        <div data-testid="shipping-method-summary">
+        <div className="min-w-0" data-testid="shipping-method-summary">
           <p className="txt-medium-plus text-ui-fg-base mb-1">
             {t("account.order.shippingMethod.title")}
           </p>
           {shippingMethod ? (
             <>
-              <span className="txt-medium text-ui-fg-subtle" data-testid="shipping-method-name">
+              <span className="txt-medium text-ui-fg-subtle break-words" data-testid="shipping-method-name">
                 {shippingMethod.name}
               </span>
               <span className="block txt-medium text-ui-fg-subtle" data-testid="shipping-method-amount">
@@ -111,6 +124,29 @@ const OrderDelivery = ({ order }: { order: HttpTypes.StoreOrder }) => {
           )}
         </div>
       </div>
+      {safeMapsUrl && (
+        <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-xs space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-emerald-900">Ubicación GPS</span>
+            <a
+              href={safeMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-emerald-700 hover:text-emerald-900 underline underline-offset-2"
+            >
+              Ver en Google Maps
+            </a>
+          </div>
+          {gps?.address && (
+            <p className="text-[#4B5563] break-words">{gps.address}</p>
+          )}
+          {gps?.reference && (
+            <p className="text-[#4B5563] break-words">
+              Referencia: {gps.reference}
+            </p>
+          )}
+        </div>
+      )}
     </section>
   )
 }

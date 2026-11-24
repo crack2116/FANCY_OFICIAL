@@ -109,29 +109,29 @@ const OrderItems = ({
             : (item.unit_price ?? 0) * (item.quantity ?? 0)
 
         return (
-          <li key={item.id} className="flex gap-4 items-start" data-testid="order-item">
+          <li key={item.id} className="flex gap-3 sm:gap-4 items-start" data-testid="order-item">
             <ItemImage thumbnail={item.thumbnail ?? null} title={item.title} />
             <div className="flex flex-col gap-y-1 min-w-0 flex-1">
-              <span className="text-base-regular font-semibold" data-testid="item-title">
+              <span className="text-sm sm:text-base font-semibold text-[#0F352E] break-words" data-testid="item-title">
                 {item.title}
               </span>
-              <span className="text-small-regular text-ui-fg-subtle" data-testid="item-variant">
+              <span className="text-xs text-[#6B7280]" data-testid="item-variant">
                 {t("account.order.item.variantLabel")}:{" "}
                 {variant ?? t("account.order.item.defaultVariant")}
               </span>
-              <span className="text-small-regular text-ui-fg-subtle" data-testid="item-quantity">
+              <span className="text-xs text-[#6B7280]" data-testid="item-quantity">
                 {t("account.order.item.quantity")}: {item.quantity}
               </span>
             </div>
-            <div className="flex flex-col items-end shrink-0 gap-y-1">
-              <span className="text-small-regular text-ui-fg-subtle" data-testid="item-unit-price">
+            <div className="flex flex-col items-end text-right shrink-0 gap-y-1">
+              <span className="text-xs text-[#6B7280] tabular-nums" data-testid="item-unit-price">
                 {t("account.order.item.unitPrice")}:{" "}
                 {convertToLocale({
                   amount: item.unit_price ?? 0,
                   currency_code: currencyCode,
                 })}
               </span>
-              <span className="text-base-regular font-semibold" data-testid="item-subtotal">
+              <span className="text-sm font-bold text-[#0F352E] tabular-nums" data-testid="item-subtotal">
                 {convertToLocale({ amount: lineTotal, currency_code: currencyCode })}
               </span>
             </div>

@@ -31,24 +31,30 @@ const OrderDetails = ({ order }: { order: HttpTypes.StoreOrder }) => {
   const date = formatEsPeDate(order.created_at)
 
   return (
-    <div>
+    <div className="min-w-0 break-words">
       {order.email ? (
-        <p className="text-base-regular text-ui-fg-base">
+        <p className="text-sm text-[#4B5563] break-words">
           {t("account.order.confirmationEmail")}:{" "}
-          <span className="font-semibold" data-testid="order-email">
+          <span
+            className="font-semibold text-[#0F352E] break-all"
+            data-testid="order-email"
+          >
             {order.email}
           </span>
           . {t("account.order.confirmationEmailNote")}
         </p>
       ) : null}
       {date ? (
-        <p className="mt-2 text-base-regular text-ui-fg-base">
-          {t("account.order.date")}: <span data-testid="order-date">{date}</span>
+        <p className="mt-2 text-sm text-[#4B5563]">
+          {t("account.order.date")}:{" "}
+          <span className="font-medium text-[#0F352E]" data-testid="order-date">
+            {date}
+          </span>
         </p>
       ) : null}
-      <p className="mt-2 text-base-regular text-fg-base">
+      <p className="mt-2 text-sm text-[#4B5563]">
         {t("account.order.number")}:{" "}
-        <span className="font-semibold" data-testid="order-id">
+        <span className="font-semibold text-[#0F352E]" data-testid="order-id">
           {orderNumber(order)}
         </span>
       </p>

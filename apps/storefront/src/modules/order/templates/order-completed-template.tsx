@@ -3,6 +3,8 @@ import { t } from "@lib/i18n/translations"
 import { cookies as nextCookies } from "next/headers"
 
 import CartTotals from "@modules/common/components/cart-totals"
+import Divider from "@modules/common/components/divider"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Help from "@modules/order/components/help"
 import Items from "@modules/order/components/items"
 import OnboardingCta from "@modules/order/components/onboarding-cta"
@@ -34,32 +36,83 @@ export default async function OrderCompletedTemplate({
   const isOnboarding = cookies.get("_medusa_onboarding")?.value === "true"
 
   return (
-    <div className="py-6 min-h-[calc(100vh-64px)]">
-      <div className="content-container flex flex-col justify-center items-center gap-y-10 max-w-4xl h-full w-full">
+    <div className="bg-[#FAF8F4] py-6 sm:py-10 min-h-[calc(100vh-64px)]">
+      <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 flex flex-col gap-y-6">
         {isOnboarding && <OnboardingCta orderId={order.id} />}
         <div
-          className="flex flex-col gap-6 max-w-4xl h-full bg-white w-full py-10"
+          className="w-full rounded-2xl border border-[#E7E5DF] bg-white p-5 sm:p-8 shadow-xs flex flex-col gap-6 overflow-hidden"
           data-testid="order-complete-container"
         >
-          <Heading
-            level="h1"
-            className="flex flex-col gap-y-3 text-ui-fg-base text-3xl mb-4"
-          >
-            <span>{t("order.confirmed.title")}</span>
-            <span className="text-2xl-regular">{t("order.confirmed.description")}</span>
-          </Heading>
+          <div className="flex items-start gap-3.5">
+            <span
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"
+              aria-hidden="true"
+            >
+              <svg
+                className="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M5 13l4 4L19 7" />
+              </svg>
+            </span>
+            <div className="min-w-0">
+              <Heading
+                level="h1"
+                className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F352E]"
+              >
+                {t("order.confirmed.title")}
+              </Heading>
+              <p className="mt-1 text-sm sm:text-base font-medium text-[#4B5563]">
+                {t("order.confirmed.description")}
+              </p>
+            </div>
+          </div>
+
           <OrderDetails order={order} />
-          <Heading level="h2" className="text-large-semi">
-            {t("account.order.items.title")}
-          </Heading>
-          <Items order={order} />
-          <Heading level="h2" className="text-large-semi">
-            {t("account.order.totals.title")}
-          </Heading>
-          <CartTotals totals={order} />
+
+          <Divider className="!my-0" />
+
+          <div className="flex flex-col gap-4">
+            <Heading level="h2" className="text-lg font-bold text-[#0F352E]">
+              {t("account.order.items.title")}
+            </Heading>
+            <Items order={order} />
+          </div>
+
+          <Divider className="!my-0" />
+
+          <div className="flex flex-col gap-4">
+            <Heading level="h2" className="text-lg font-bold text-[#0F352E]">
+              {t("account.order.totals.title")}
+            </Heading>
+            <CartTotals totals={order} />
+          </div>
+
+          <Divider className="!my-0" />
+
           <ShippingDetails order={order} />
+
+          <Divider className="!my-0" />
+
           <PaymentDetails order={order} />
+
+          <Divider className="!my-0" />
+
           <Help />
+
+          <div className="pt-2">
+            <LocalizedClientLink
+              href="/store"
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-[#0F352E] px-6 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#164A40]"
+            >
+              Seguir comprando
+            </LocalizedClientLink>
+          </div>
         </div>
       </div>
     </div>
