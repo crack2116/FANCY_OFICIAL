@@ -10,6 +10,10 @@ async function shouldUseSecureCookies(): Promise<boolean> {
   }
   try {
     const reqHeaders = await headers()
+    const publicOrigin = reqHeaders.get("x-public-origin")
+    if (publicOrigin) {
+      return publicOrigin.startsWith("https://")
+    }
     const forwardedProto = reqHeaders.get("x-forwarded-proto")
     if (forwardedProto) {
       return forwardedProto.split(",")[0].trim() === "https"

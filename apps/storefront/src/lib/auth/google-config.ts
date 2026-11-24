@@ -2,8 +2,8 @@ import { NextRequest } from "next/server"
 
 export function getMedusaAuthConfig() {
   const backendUrl =
-    process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ||
     process.env.MEDUSA_BACKEND_URL ||
+    process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ||
     "http://localhost:9000"
 
   const publishableKey =
@@ -15,6 +15,18 @@ export function getMedusaAuthConfig() {
 }
 
 export function resolveStorefrontOrigin(req: NextRequest): string {
+  const publicOrigin = req.headers.get("x-public-origin")?.trim()
+  if (publicOrigin) {
+    try {
+      const parsed = new URL(publicOrigin)
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return `${parsed.protocol}//${parsed.host}`
+      }
+    } catch {
+      // Ignore malformed x-public-origin header
+    }
+  }
+
   const forwardedHost = req.headers.get("x-forwarded-host")
   const host = forwardedHost?.split(",")[0].trim() || req.headers.get("host")
   const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0].trim()
