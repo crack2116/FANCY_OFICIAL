@@ -654,6 +654,56 @@ export const esPE = {
   "account.orders.description": "Revisa tus pedidos anteriores y su estado.",
   "account.orders.body":
     "Consulta tus pedidos anteriores y su estado. También puedes registrar una devolución o un cambio.",
+  "account.delivery": "Delivery",
+  "account.delivery.description":
+    "Sigue el estado, la ubicación y la hora estimada de tus entregas.",
+  "account.delivery.body":
+    "Consulta por dónde va tu pedido y a qué hora aproximada llegará tu motorizado.",
+  "account.delivery.empty.title": "Todavía no tienes entregas.",
+  "account.delivery.empty.body":
+    "Cuando hagas un pedido, aquí verás el seguimiento de tu delivery.",
+  "account.delivery.empty.cta": "Ir a la tienda",
+  "account.delivery.loadError":
+    "No pudimos cargar tus entregas. Intenta de nuevo en unos minutos.",
+  "account.delivery.orderNumber": "Pedido n.º",
+  "account.delivery.eta": "Llegada estimada",
+  "account.delivery.etaUnknown": "Por confirmar",
+  "account.delivery.courier": "Motorizado",
+  "account.delivery.courierUnassigned": "Por asignar",
+  "account.delivery.view": "Ver seguimiento",
+  "account.delivery.viewOrder": "Ver pedido",
+  "account.delivery.items": "{count} artículos",
+  "account.delivery.itemsOne": "1 artículo",
+  "account.delivery.updated": "Actualizado",
+  "account.delivery.back": "Volver a Delivery",
+  "account.delivery.trackingTitle": "Seguimiento del delivery",
+  "account.delivery.trackingBody": "Así va tu pedido en tiempo real.",
+  "account.delivery.currentLocation": "Ubicación actual",
+  "account.delivery.destination": "Destino",
+  "account.delivery.timeline": "Historial del recorrido",
+  "account.delivery.noTimeline": "Todavía no hay eventos de seguimiento.",
+  "account.delivery.contact": "Contactar",
+  "account.delivery.vehicle": "Vehículo",
+  "account.delivery.plate": "Placa",
+  "account.delivery.code": "Código de seguimiento",
+  "account.delivery.notes": "Notas del delivery",
+  "account.delivery.map": "Mapa de entrega",
+  "account.delivery.mapUnavailable":
+    "El mapa aparecerá cuando el motorizado comparta su ubicación.",
+  "account.delivery.orderSummary": "Resumen del pedido",
+  "account.delivery.orderTotal": "Total",
+  "account.delivery.step": "Paso {step} de {total}",
+  "account.delivery.deliveredAt": "Entregado el",
+  "account.delivery.cancelledAt": "Cancelado el",
+  "account.delivery.arrivesIn": "Llega en",
+  "account.delivery.arrivalEstimated": "Llegada estimada",
+  "account.delivery.delivered": "Tu pedido fue entregado.",
+  "account.delivery.cancelled": "Este delivery fue cancelado.",
+  "account.delivery.pendingCourier": "Estamos asignando un motorizado.",
+  "account.delivery.lastUpdate": "Última actualización",
+  "account.delivery.noUpdates": "Sin actualizaciones todavía.",
+  "account.delivery.openMaps": "Abrir mapa",
+  "account.delivery.progress": "Progreso del delivery",
   "account.profile.description": "Consulta y actualiza los datos de tu cuenta.",
   "account.profile.body":
     "Actualiza tu nombre y tu teléfono. Tu correo se muestra aquí como referencia.",
@@ -682,6 +732,7 @@ export const esPE = {
   "account.nav.profile": "Mis datos",
   "account.nav.addresses": "Direcciones",
   "account.nav.orders": "Mis pedidos",
+  "account.nav.delivery": "Delivery",
   "account.nav.favorites": "Favoritos",
   "account.nav.logout": "Cerrar sesión",
   "account.nav.current": "Sección actual",
@@ -899,6 +950,32 @@ export const esPE = {
   "account.order.notFound.body":
     "El enlace puede no ser correcto, o ese pedido no pertenece a tu cuenta.",
   "account.order.error.title": "No pudimos abrir ese pedido",
+
+  // --- delivery ------------------------------------------------------------
+  "delivery.status.pending": "Pedido recibido",
+  "delivery.status.pending.description":
+    "Recibimos tu pedido y estamos coordinando el despacho.",
+  "delivery.status.confirmed": "Confirmado",
+  "delivery.status.confirmed.description": "Tu pedido fue confirmado.",
+  "delivery.status.preparing": "En preparación",
+  "delivery.status.preparing.description":
+    "Estamos preparando y empacando tu pedido.",
+  "delivery.status.ready": "Listo para despacho",
+  "delivery.status.ready.description":
+    "Tu pedido está listo y esperando al motorizado.",
+  "delivery.status.picked_up": "Recogido",
+  "delivery.status.picked_up.description":
+    "El motorizado recogió tu pedido.",
+  "delivery.status.on_the_way": "En camino",
+  "delivery.status.on_the_way.description":
+    "Tu pedido va en camino a la dirección de entrega.",
+  "delivery.status.arriving": "Llegando",
+  "delivery.status.arriving.description":
+    "El motorizado está llegando a tu dirección.",
+  "delivery.status.delivered": "Entregado",
+  "delivery.status.delivered.description": "Tu pedido fue entregado.",
+  "delivery.status.cancelled": "Cancelado",
+  "delivery.status.cancelled.description": "Este delivery fue cancelado.",
 
   // --- account: help / footer -------------------------------------------
   // No contact or legal routes exist in this build, so nothing here links to

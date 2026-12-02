@@ -20,6 +20,7 @@ import {
 } from "@lib/wishlist"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { clx } from "@modules/common/components/ui"
+import FastDelivery from "@modules/common/icons/fast-delivery"
 import Heart from "@modules/common/icons/heart"
 import MapPin from "@modules/common/icons/map-pin"
 import Package from "@modules/common/icons/package"
@@ -57,6 +58,12 @@ const SECTIONS: readonly NavSection[] = [
   { href: "/account", labelKey: "account.nav.overview", testId: "overview-link", Icon: OverviewIcon },
   { href: "/account/profile", labelKey: "account.nav.profile", testId: "profile-link", Icon: User },
   { href: "/account/orders", labelKey: "account.nav.orders", testId: "orders-link", Icon: Package },
+  {
+    href: "/account/delivery",
+    labelKey: "account.nav.delivery",
+    testId: "delivery-link",
+    Icon: FastDelivery,
+  },
   {
     href: "/account/addresses",
     labelKey: "account.nav.addresses",

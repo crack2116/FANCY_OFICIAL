@@ -24,10 +24,12 @@ import {
   resolvePaymentStatus,
   type StatusTone,
 } from "@lib/order-status"
+import { deliveryFromOrder } from "@lib/delivery"
 import { Badge, Heading } from "@modules/common/components/ui"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import BackArrow from "@modules/common/icons/back"
 import Divider from "@modules/common/components/divider"
+import DeliveryTracking from "@modules/delivery/components/delivery-tracking"
 import OrderItems from "@modules/order/components/order-items"
 import OrderTotals from "@modules/order/components/order-totals"
 import OrderDelivery from "@modules/order/components/order-delivery"
@@ -56,6 +58,7 @@ const OrderDetailsTemplate = ({ order }: OrderDetailsTemplateProps) => {
       ? "delivered"
       : order.fulfillment_status
   const fulfillmentStatus = resolveFulfillmentStatus(effectiveFulfillmentRaw)
+  const delivery = deliveryFromOrder(order)
 
   return (
     <div className="flex flex-col justify-center gap-y-4" data-testid="order-details-container">
@@ -63,14 +66,22 @@ const OrderDetailsTemplate = ({ order }: OrderDetailsTemplateProps) => {
         <h1 className="text-2xl font-semibold text-fg-base">
           {t("account.order.heading")}
         </h1>
-        <LocalizedClientLink
-          href="/account/orders"
-          className="flex gap-2 items-center text-small-regular text-ui-fg-subtle hover:text-ui-fg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-sm"
-          data-testid="back-to-overview-button"
-        >
-          <BackArrow width={16} height={16} />
-          {t("account.orders.back")}
-        </LocalizedClientLink>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <LocalizedClientLink
+            href={`/account/delivery/${order.id}`}
+            className="rounded-full border border-[#FFE0C4] bg-[#FFF5EB] px-3 py-1.5 text-xs font-bold text-[#D85A0E] transition-colors hover:bg-[#FFE9D5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F36F21]"
+          >
+            {t("account.delivery.view")}
+          </LocalizedClientLink>
+          <LocalizedClientLink
+            href="/account/orders"
+            className="flex gap-2 items-center text-small-regular text-ui-fg-subtle hover:text-ui-fg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-sm"
+            data-testid="back-to-overview-button"
+          >
+            <BackArrow width={16} height={16} />
+            {t("account.orders.back")}
+          </LocalizedClientLink>
+        </div>
       </div>
 
       <div className="flex flex-col gap-6 h-full bg-white w-full">
@@ -126,6 +137,14 @@ const OrderDetailsTemplate = ({ order }: OrderDetailsTemplateProps) => {
         <Divider className="!mb-0" />
 
         <OrderDelivery order={order} />
+
+        <Divider className="!mb-0" />
+
+        <DeliveryTracking
+          orderId={order.id}
+          initialDelivery={delivery}
+          orderNumber={order.display_id}
+        />
 
         <Divider className="!mb-0" />
 

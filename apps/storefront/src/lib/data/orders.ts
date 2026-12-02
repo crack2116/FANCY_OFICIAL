@@ -80,6 +80,10 @@ export async function retrieveOwnedOrder(
       `/store/customers/me/orders/${encodeURIComponent(id)}`,
       {
         method: "GET",
+        query: {
+          fields:
+            "metadata,*items,*items.variant,*shipping_address,*shipping_methods",
+        },
         headers,
         cache: "no-store",
       }
@@ -161,7 +165,8 @@ export async function listOrders(
           limit: safeLimit,
           offset: safeOffset,
           order: "-created_at",
-          fields: "*items,*items.variant",
+          fields:
+            "metadata,*items,*items.variant,*shipping_address,*shipping_methods",
         },
         headers,
         cache: "no-store",

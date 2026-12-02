@@ -97,6 +97,8 @@ Las subidas pasan por el módulo de archivos de Medusa con validación de tipo d
 
 **Una tienda que coincide con el diseño de referencia.** El trabajo de header, hero y catálogo se midió contra la tienda en vivo en lugar de estimarse a ojo, y el carrusel del hero se reproduce automáticamente con un control de play/pausa, se pausa al pasar el mouse o al enfocar, y nunca se reproduce automáticamente con `prefers-reduced-motion`.
 
+**Delivery conectado a cada pedido.** El panel administrativo suma un módulo `Delivery` donde se asigna motorizado, teléfono, vehículo, placa, código de seguimiento, ETA, ubicación actual y coordenadas. La información se guarda en `order.metadata.delivery`, sin una tabla nueva ni migraciones. El historial de estados es append-only y cada cambio queda con fecha y responsable. En la cuenta del cliente aparece un apartado `Delivery` con vista tipo Temu del pedido y seguimiento tipo InDrive: estado actual, mapa, ubicación, ETA, historial y tarjeta del motorizado. La página consulta el endpoint autenticado `/api/delivery/[id]` cada 30 segundos para reflejar los cambios del administrador.
+
 ## Estructura del proyecto
 
 ```text
