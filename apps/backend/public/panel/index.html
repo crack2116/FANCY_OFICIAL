@@ -3081,11 +3081,28 @@
 
     function deliveryForOrder(order) {
       const raw = order?.metadata?.delivery;
+      const gps = order?.metadata?.fancypets_gps_location;
+      const gpsLat = gps && gps.latitude != null && Number.isFinite(Number(gps.latitude)) ? Number(gps.latitude) : null;
+      const gpsLng = gps && gps.longitude != null && Number.isFinite(Number(gps.longitude)) ? Number(gps.longitude) : null;
+      const gpsAddr = gps && typeof gps.address === 'string' && gps.address.trim() ? gps.address.trim() : null;
       if (!raw || typeof raw !== 'object') {
-        return { status: 'pending', timeline: [] };
+        return {
+          status: 'pending',
+          timeline: [],
+          destination_label: gpsAddr,
+          destination_lat: gpsLat,
+          destination_lng: gpsLng
+        };
       }
       const status = DELIVERY_STATUS_META[raw.status] ? raw.status : 'pending';
-      return { ...raw, status, timeline: Array.isArray(raw.timeline) ? raw.timeline : [] };
+      return {
+        ...raw,
+        status,
+        destination_label: raw.destination_label || gpsAddr,
+        destination_lat: raw.destination_lat ?? gpsLat,
+        destination_lng: raw.destination_lng ?? gpsLng,
+        timeline: Array.isArray(raw.timeline) ? raw.timeline : []
+      };
     }
 
     function deliveryStatusMeta(status) {
@@ -3296,6 +3313,15 @@
             <label class="text-[10px] font-bold text-slate-600">Código de seguimiento
               <input id="deliveryTrackingCode" type="text" value="${escapeHtml(delivery.tracking_code || '')}" placeholder="FP-0001" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700 outline-none focus:border-[#F99C32]">
             </label>
+            <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200/70 bg-[#FFF8F2] px-3 py-2">
+              <div class="text-[10px] text-slate-600">
+                <span class="font-bold text-slate-800">Ubicación en vivo del motorizado</span>
+                <span id="deliveryGpsStatus" class="block text-[9.5px] text-slate-500">Completa latitud/longitud con un clic usando tu GPS.</span>
+              </div>
+              <button type="button" id="deliveryGpsBtn" onclick="captureDeliveryCurrentGps()" class="px-2.5 py-1.5 rounded-lg bg-[#F36F21] text-white text-[10px] font-bold hover:bg-[#e05e10] transition whitespace-nowrap">
+                Usar mi GPS actual
+              </button>
+            </div>
             <label class="text-[10px] font-bold text-slate-600">Ubicación actual
               <input id="deliveryCurrentLocation" type="text" value="${escapeHtml(delivery.current_location || '')}" placeholder="Ej. Av. Arequipa 1234, Lima" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700 outline-none focus:border-[#F99C32]">
             </label>
@@ -3329,6 +3355,66 @@
           </div>
         </div>
       `);
+    }
+
+    function captureDeliveryCurrentGps() {
+      const statusEl = document.getElementById('deliveryGpsStatus');
+      const btn = document.getElementById('deliveryGpsBtn');
+      if (!('geolocation' in navigator) || !window.isSecureContext) {
+        if (statusEl) statusEl.textContent = 'La geolocalización requiere conexión segura (HTTPS).';
+        showToast('Tu navegador requiere HTTPS para leer el GPS.', 'error');
+        return;
+      }
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Detectando...';
+      }
+      if (statusEl) statusEl.textContent = 'Solicitando permiso de ubicación...';
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const latInput = document.getElementById('deliveryCurrentLat');
+          const lngInput = document.getElementById('deliveryCurrentLng');
+          const locInput = document.getElementById('deliveryCurrentLocation');
+          if (latInput) latInput.value = lat.toFixed(6);
+          if (lngInput) lngInput.value = lng.toFixed(6);
+          let label = `Lat ${lat.toFixed(5)}, Lng ${lng.toFixed(5)}`;
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 5000);
+            const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=es`, { signal: ctrl.signal });
+            clearTimeout(timer);
+            if (resp.ok) {
+              const geo = await resp.json();
+              const a = geo?.address || {};
+              const street = [a.road || a.pedestrian || a.residential, a.house_number].filter(Boolean).join(' ');
+              const area = a.suburb || a.city_district || a.town || a.city || a.state || '';
+              const composed = [street, area].filter(Boolean).join(', ');
+              if (composed) label = composed;
+            }
+          } catch {}
+          if (locInput) locInput.value = label;
+          if (statusEl) statusEl.textContent = `GPS capturado: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Actualizar GPS';
+          }
+          showToast('Ubicación GPS cargada en el formulario.');
+        },
+        (err) => {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Usar mi GPS actual';
+          }
+          const msg = err.code === 1
+            ? 'Permiso de ubicación denegado.'
+            : 'No se pudo obtener la señal GPS.';
+          if (statusEl) statusEl.textContent = msg;
+          showToast(msg, 'error');
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      );
     }
 
     async function saveDelivery(orderId) {

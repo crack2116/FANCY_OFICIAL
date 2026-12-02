@@ -201,7 +201,21 @@ export function normalizeDelivery(value: unknown): DeliveryInfo {
 
 export function deliveryFromOrder(order: HttpTypes.StoreOrder): DeliveryInfo {
   const metadata = (order.metadata as Record<string, unknown> | null | undefined) || {}
-  return normalizeDelivery(metadata.delivery)
+  const base = normalizeDelivery(metadata.delivery)
+  const gps =
+    metadata.fancypets_gps_location &&
+    typeof metadata.fancypets_gps_location === "object"
+      ? (metadata.fancypets_gps_location as Record<string, unknown>)
+      : null
+
+  if (!gps) return base
+
+  return {
+    ...base,
+    destination_label: base.destination_label || cleanString(gps.address),
+    destination_lat: base.destination_lat ?? cleanNumber(gps.latitude, -90, 90),
+    destination_lng: base.destination_lng ?? cleanNumber(gps.longitude, -180, 180),
+  }
 }
 
 export function deliveryStatusLabel(status: DeliveryStatus): string {
