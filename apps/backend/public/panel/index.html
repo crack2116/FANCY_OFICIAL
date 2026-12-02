@@ -3357,6 +3357,15 @@
         }
       }
       const etaRaw = value('deliveryEta');
+      let eta = null;
+      if (etaRaw) {
+        const parsedEta = new Date(etaRaw);
+        if (Number.isNaN(parsedEta.getTime())) {
+          showToast('La hora estimada (ETA) no es válida.', 'error');
+          return;
+        }
+        eta = parsedEta.toISOString();
+      }
       const payload = {
         status,
         courier_name: value('deliveryCourierName'),
@@ -3364,7 +3373,7 @@
         vehicle: value('deliveryVehicle'),
         plate: value('deliveryPlate'),
         tracking_code: value('deliveryTrackingCode'),
-        eta: etaRaw ? new Date(etaRaw).toISOString() : null,
+        eta,
         current_location: value('deliveryCurrentLocation'),
         current_lat: numberOrNull('deliveryCurrentLat'),
         current_lng: numberOrNull('deliveryCurrentLng'),

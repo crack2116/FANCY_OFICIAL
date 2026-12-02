@@ -112,6 +112,11 @@ const ACCOUNT_ORDER_FIELDS = [
   "credit_line_total",
   "total",
   "region_id",
+  // The delivery module stores its state in `order.metadata.delivery`. The
+  // handler below returns ONLY that key, so other server-reserved metadata
+  // (manual payment signatures, COD authorization, internal audit trails) is
+  // never exposed to the shopper.
+  "metadata",
   // Address snapshot. `province` is Medusa's column for what a Peruvian
   // address calls the departamento/región; there is no `district` column.
   "shipping_address.id",
@@ -215,5 +220,17 @@ export async function GET(
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "Order not found")
   }
 
-  res.status(200).json({ order })
+  // Metadata is a server-controlled bag: the order workflow, manual-payment
+  // verification and COD authorization all write to it. Never return the bag
+  // itself. The account UI only needs `delivery`, which is a safe, shopper-
+  // facing record, so rebuild metadata from that single key.
+  const metadata = (order.metadata as Record<string, unknown> | null) ?? {}
+  const delivery = metadata.delivery
+
+  res.status(200).json({
+    order: {
+      ...order,
+      metadata: delivery ? { delivery } : null,
+    },
+  })
 }

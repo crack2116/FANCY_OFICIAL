@@ -143,6 +143,70 @@ export type OrderListResult =
   | { state: "unauthorized" }
   | { state: "error"; error: string }
 
+type DeliverySummaryResponse = {
+  deliveries?: Array<{
+    order_id: string
+    display_id: number | null
+    delivery: unknown
+  }>
+}
+
+/**
+ * The customer order list endpoint intentionally omits `order.metadata` because
+ * that bag also carries server-reserved values (manual-payment signatures, COD
+ * authorization). The Delivery UI needs one safe record per order, so this
+ * auxiliary read fetches only the normalized delivery object and merges it in.
+ *
+ * A failure here must not take down the order list: every order card falls back
+ * to the `pending` delivery state when the summary is missing.
+ */
+async function attachDeliveries(
+  orders: HttpTypes.StoreOrder[],
+  headers: { authorization: string },
+  limit: number,
+  offset: number
+): Promise<HttpTypes.StoreOrder[]> {
+  if (orders.length === 0) {
+    return orders
+  }
+
+  try {
+    const response = await sdk.client.fetch<DeliverySummaryResponse>(
+      "/store/customers/me/deliveries",
+      {
+        method: "GET",
+        query: { limit, offset },
+        headers,
+        cache: "no-store",
+      }
+    )
+
+    const byOrderId = new Map(
+      (response.deliveries ?? []).map((entry) => [
+        entry.order_id,
+        entry.delivery,
+      ])
+    )
+
+    return orders.map((order) => {
+      const delivery = byOrderId.get(order.id)
+      if (!delivery) {
+        return order
+      }
+
+      return {
+        ...order,
+        metadata: {
+          ...(order.metadata ?? {}),
+          delivery,
+        },
+      }
+    })
+  } catch {
+    return orders
+  }
+}
+
 export async function listOrders(
   limit: number = ORDERS_PAGE_SIZE,
   offset: number = 0
@@ -165,18 +229,48 @@ export async function listOrders(
           limit: safeLimit,
           offset: safeOffset,
           order: "-created_at",
-          fields:
-            "metadata,*items,*items.variant,*shipping_address,*shipping_methods",
+          // `fields` is an allow-list, not a hint: any top-level column omitted
+          // here is absent from the response. The account cards need the
+          // display id, date, totals and currency in addition to the item
+          // relations, so list them explicitly.
+          fields: [
+            "id",
+            "display_id",
+            "created_at",
+            "currency_code",
+            "total",
+            "subtotal",
+            "shipping_total",
+            "tax_total",
+            "discount_total",
+            "status",
+            "payment_status",
+            "fulfillment_status",
+            "email",
+            "metadata",
+            "*items",
+            "*items.variant",
+            "*shipping_address",
+            "*shipping_methods",
+          ].join(","),
         },
         headers,
         cache: "no-store",
       }
     )
 
+    const orders = response.orders ?? []
+    const ordersWithDelivery = await attachDeliveries(
+      orders,
+      headers as { authorization: string },
+      safeLimit,
+      safeOffset
+    )
+
     return {
       state: "ok",
-      orders: response.orders ?? [],
-      count: typeof response.count === "number" ? response.count : (response.orders?.length ?? 0),
+      orders: ordersWithDelivery,
+      count: typeof response.count === "number" ? response.count : orders.length,
       limit: typeof response.limit === "number" ? response.limit : safeLimit,
       offset: typeof response.offset === "number" ? response.offset : safeOffset,
     }

@@ -197,6 +197,18 @@ export default defineMiddlewares({
       middlewares: [authenticate('customer', ['session', 'bearer'])],
     },
     // ---------------------------------------------------------------------
+    // Store API: customer delivery summaries.
+    //
+    // The account Delivery page needs one normalized delivery record per order.
+    // The customer id is taken from the authenticated actor inside the handler;
+    // this middleware only guarantees the request has a valid customer session.
+    // ---------------------------------------------------------------------
+    {
+      matcher: '/store/customers/me/deliveries',
+      method: ['GET'],
+      middlewares: [authenticate('customer', ['session', 'bearer'])],
+    },
+    // ---------------------------------------------------------------------
     // Store API: customer profile input validation.
     //
     // Medusa's own `StoreUpdateCustomer` (installed
