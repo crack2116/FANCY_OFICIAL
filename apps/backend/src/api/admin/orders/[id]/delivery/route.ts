@@ -20,7 +20,7 @@ import {
 import type { IOrderModuleService } from "@medusajs/framework/types"
 import {
   applyDeliveryUpdate,
-  normalizeDelivery,
+  hydrateDeliveryWithOrderGps,
 } from "../../../../../lib/delivery"
 
 type OrderWithMetadata = {
@@ -63,7 +63,7 @@ export async function GET(
   return res.status(200).json({
     order_id: order.id,
     display_id: order.display_id ?? null,
-    delivery: normalizeDelivery(metadata.delivery),
+    delivery: hydrateDeliveryWithOrderGps(metadata),
   })
 }
 
@@ -110,7 +110,7 @@ export async function POST(
 
   const currentMetadata = (order.metadata as Record<string, unknown>) || {}
   const delivery = applyDeliveryUpdate(
-    currentMetadata.delivery,
+    hydrateDeliveryWithOrderGps(currentMetadata),
     body,
     actorId
   )

@@ -17,6 +17,7 @@ import {
 import { resolveFulfillmentAuthorization } from '../lib/fulfillment-authorization'
 import { getServerSecret, sanitizeCartMetadata } from '../lib/cod-authorization'
 import { requireAdminFinancialPrivilege } from '../lib/admin-financial-authorization'
+import { requireNonCourierAdmin } from '../lib/courier-auth'
 import multer from 'multer'
 
 /**
@@ -444,6 +445,37 @@ export default defineMiddlewares({
       matcher: '/store/orders/:id/manual-payment',
       method: ['POST'],
       middlewares: [],
+    },
+    {
+      matcher: '/delivery-api/me',
+      method: ['GET'],
+      middlewares: [authenticate('user', ['session', 'bearer'])],
+    },
+    {
+      matcher: '/delivery-api/orders',
+      method: ['GET'],
+      middlewares: [authenticate('user', ['session', 'bearer'])],
+    },
+    {
+      matcher: '/delivery-api/orders/:id',
+      method: ['POST'],
+      middlewares: [authenticate('user', ['session', 'bearer'])],
+    },
+    {
+      matcher: '/admin/couriers',
+      method: ['GET', 'POST'],
+      middlewares: [
+        authenticate('user', ['session', 'bearer']),
+        requireNonCourierAdmin,
+      ],
+    },
+    {
+      matcher: '/admin/orders/:id/delivery',
+      method: ['GET', 'POST'],
+      middlewares: [
+        authenticate('user', ['session', 'bearer']),
+        requireNonCourierAdmin,
+      ],
     },
   ],
 })

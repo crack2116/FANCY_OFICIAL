@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0F352E">
+  <title>Fancy Pets Perú — Portal Repartidor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+    body { background-color: #FAF8F4; color: #0F172A; }
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .gps-live-ring { animation: pulse-ring 1.8s infinite; }
+  </style>
+</head>
+<body class="antialiased min-h-screen bg-[#FAF8F4] text-slate-900">
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden max-w-sm w-[92%] rounded-2xl bg-[#0F352E] px-4 py-3 text-xs font-bold text-white shadow-xl text-center"></div>
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="min-h-screen flex flex-col lg:flex-row bg-white">
+    <div class="relative hidden lg:flex lg:w-1/2 overflow-hidden bg-[#0F352E] flex-col justify-between p-12 text-white">
+      <img src="/hero/fancy-login-hero.png" alt="Fancy Pets Delivery"
+           onerror="this.style.display='none'"
+           class="absolute inset-0 h-full w-full object-cover opacity-25">
+      <div class="relative z-10">
+        <span class="inline-flex items-center gap-2 rounded-full bg-[#F36F21] px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
+          Portal Repartidor
+        </span>
+        <h1 class="mt-6 text-5xl font-extrabold leading-tight tracking-tight">
+          Entregas en vivo<br>para mascotas<br><span class="text-[#F99C32]">felices</span>
+        </h1>
+        <p class="mt-4 max-w-md text-sm text-white/80 font-medium leading-relaxed">
+          Gestiona tus pedidos asignados, comparte tu ubicación GPS en tiempo real con el cliente y actualiza cada etapa con un toque.
+        </p>
+      </div>
+      <p class="relative z-10 text-xs text-white/60 font-medium">Fancy Pets Perú · Módulo de Delivery</p>
+    </div>
+
+    <div class="flex flex-1 items-center justify-center px-5 py-10">
+      <div class="w-full max-w-sm">
+        <div class="mb-7 text-center">
+          <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0F352E] text-white shadow-md">
+            <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h11l3-5h4v8h-2a2 2 0 1 1-4 0H9a2 2 0 1 1-4 0H3v-3Z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h7"/>
+            </svg>
+          </div>
+          <span class="inline-block rounded-full bg-[#FFF0E4] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#F36F21]">
+            Fancy Pets · Delivery
+          </span>
+          <h2 class="mt-3 text-2xl font-extrabold tracking-tight text-[#0F352E]">Acceso Repartidor</h2>
+          <p class="mt-1 text-xs font-medium text-slate-500">Inicia sesión con tu cuenta asignada por administración.</p>
+        </div>
+
+        <form id="loginForm" class="space-y-4">
+          <div>
+            <label for="loginEmail" class="mb-1.5 block text-xs font-bold text-slate-700">Correo electrónico</label>
+            <input id="loginEmail" type="email" required autocomplete="username" placeholder="repartidor@fancypets.pe"
+                   class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#F36F21] focus:ring-4 focus:ring-[#F36F21]/15">
+          </div>
+          <div>
+            <label for="loginPassword" class="mb-1.5 block text-xs font-bold text-slate-700">Contraseña</label>
+            <div class="relative">
+              <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Contraseña"
+                     class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-11 text-sm text-slate-900 outline-none focus:border-[#F36F21] focus:ring-4 focus:ring-[#F36F21]/15">
+              <button type="button" onclick="togglePassword()" aria-label="Mostrar contraseña"
+                      class="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <p id="loginError" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700"></p>
+          <button id="loginSubmitBtn" type="submit"
+                  class="w-full rounded-xl bg-gradient-to-r from-[#F99C32] to-[#F36F21] px-4 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-orange-500/20 transition hover:brightness-105">
+            Ingresar a mis entregas
+          </button>
+        </form>
+
+        <div class="mt-6 flex items-center justify-center gap-4 text-xs font-semibold text-slate-400">
+          <a href="/pe" class="hover:text-[#0F352E] transition">Ver tienda</a>
+          <span>·</span>
+          <a href="/panel" class="hover:text-[#0F352E] transition">Panel admin</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP VIEW -->
+  <div id="appView" class="hidden min-h-screen flex flex-col">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 border-b border-[#E7E5DF] bg-[#0F352E] text-white shadow-sm">
+      <div class="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="userInitials" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F36F21] text-xs font-extrabold text-white">
+            FP
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="userName" class="truncate text-sm font-extrabold">Repartidor</span>
+              <span id="userRoleBadge" class="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold">Delivery</span>
+            </div>
+            <div id="globalGpsBanner" class="text-[11px] text-white/75 truncate">Listo para repartir</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="loadOrders(true)" aria-label="Actualizar entregas"
+                  class="rounded-xl bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20 transition">
+            Actualizar
+          </button>
+          <button type="button" onclick="logout()"
+                  class="rounded-xl bg-white/10 px-3 py-2 text-xs font-bold text-white/90 hover:bg-rose-600 transition">
+            Salir
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- LIST VIEW -->
+    <main id="listSection" class="mx-auto w-full max-w-2xl flex-1 px-4 py-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h1 class="text-xl font-extrabold text-[#0F352E]">Mis entregas</h1>
+          <p id="scopeHint" class="text-xs font-medium text-slate-500">Pedidos asignados a tu ruta</p>
+        </div>
+        <a id="adminShortcut" href="/panel" class="hidden rounded-xl border border-[#E7E5DF] bg-white px-3 py-1.5 text-xs font-bold text-[#0F352E] hover:bg-slate-50">
+          Panel Admin
+        </a>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 rounded-2xl border border-[#E7E5DF] bg-white p-1.5">
+        <button id="tabActive" type="button" onclick="setFilter('active')"
+                class="rounded-xl py-2 text-xs font-extrabold transition bg-[#0F352E] text-white">
+          Activas (<span id="countActive">0</span>)
+        </button>
+        <button id="tabDelivered" type="button" onclick="setFilter('delivered')"
+                class="rounded-xl py-2 text-xs font-extrabold transition text-slate-600 hover:bg-slate-50">
+          Entregadas (<span id="countDelivered">0</span>)
+        </button>
+        <button id="tabAll" type="button" onclick="setFilter('all')"
+                class="rounded-xl py-2 text-xs font-extrabold transition text-slate-600 hover:bg-slate-50">
+          Todas (<span id="countAll">0</span>)
+        </button>
+      </div>
+
+      <div id="ordersList" class="space-y-3"></div>
+      <div id="ordersEmpty" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+        <p class="text-sm font-extrabold text-[#0F352E]">No tienes entregas en esta vista</p>
+        <p class="mt-1 text-xs text-slate-500">Cuando administración te asigne un pedido, aparecerá aquí automáticamente.</p>
+      </div>
+    </main>
+
+    <!-- DETAIL / ACTIVE DELIVERY VIEW -->
+    <main id="detailSection" class="hidden mx-auto w-full max-w-2xl flex-1 px-4 py-4 space-y-4 pb-10">
+      <button type="button" onclick="closeDetail()"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-[#E7E5DF] bg-white px-3 py-2 text-xs font-bold text-[#0F352E] hover:bg-slate-50">
+        <span>←</span> <span>Volver a mis entregas</span>
+      </button>
+
+      <div id="detailContent" class="space-y-4"></div>
+    </main>
+  </div>
+
+  <script>
+    const TOKEN_KEY = 'fancy_delivery_token';
+    const STATUS_META = {
+      pending: { label: 'Pedido recibido', badge: 'bg-slate-100 text-slate-700' },
+      confirmed: { label: 'Confirmado', badge: 'bg-blue-100 text-blue-700' },
+      preparing: { label: 'En preparación', badge: 'bg-amber-100 text-amber-800' },
+      ready: { label: 'Listo para recoger', badge: 'bg-purple-100 text-purple-700' },
+      picked_up: { label: 'Recogido', badge: 'bg-indigo-100 text-indigo-700' },
+      on_the_way: { label: 'En camino', badge: 'bg-orange-100 text-orange-800' },
+      arriving: { label: 'Llegando', badge: 'bg-amber-200 text-amber-900' },
+      delivered: { label: 'Entregado', badge: 'bg-emerald-100 text-emerald-800' },
+      cancelled: { label: 'Cancelado', badge: 'bg-rose-100 text-rose-700' }
+    };
+    const COURIER_ACTIONS = [
+      { status: 'picked_up', label: 'Recogido', desc: 'Ya tengo el pedido' },
+      { status: 'on_the_way', label: 'En camino', desc: 'Rumbo al destino' },
+      { status: 'arriving', label: 'Llegando', desc: 'A pocos minutos' },
+      { status: 'delivered', label: 'Entregado', desc: 'Pedido completado' }
+    ];
+
+    let token = localStorage.getItem(TOKEN_KEY) || '';
+    let currentUser = null;
+    let allOrders = [];
+    let activeFilter = 'active';
+    let selectedOrderId = null;
+    let gpsWatchId = null;
+    let gpsActiveOrderId = null;
+    let lastGpsSentAt = 0;
+    let lastGeoAt = 0;
+    let lastGeoLabel = '';
+    let refreshTimer = null;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'ok') {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = message;
+      el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[92%] rounded-2xl px-4 py-3 text-xs font-bold text-white shadow-xl text-center ${
+        type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-[#0F352E]'
+      }`;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 3400);
+    }
+
+    function togglePassword() {
+      const input = document.getElementById('loginPassword');
+      if (input) input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    async function apiFetch(path, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(path, { ...options, headers });
+      if (res.status === 401) {
+        stopLiveGps();
+        localStorage.removeItem(TOKEN_KEY);
+        token = '';
+        showLogin('Tu sesión expiró. Vuelve a iniciar sesión.');
+      }
+      return res;
+    }
+
+    function showLogin(errorMsg = '') {
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('appView').classList.add('hidden');
+      const err = document.getElementById('loginError');
+      if (err) {
+        if (errorMsg) {
+          err.textContent = errorMsg;
+          err.classList.remove('hidden');
+        } else {
+          err.classList.add('hidden');
+        }
+      }
+    }
+
+    function showApp() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+    }
+
+    function logout() {
+      stopLiveGps();
+      if (refreshTimer) clearInterval(refreshTimer);
+      localStorage.removeItem(TOKEN_KEY);
+      token = '';
+      currentUser = null;
+      allOrders = [];
+      selectedOrderId = null;
+      showLogin();
+    }
+
+    function formatEta(eta) {
+      if (!eta) return 'Por confirmar';
+      const d = new Date(eta);
+      if (Number.isNaN(d.getTime())) return 'Por confirmar';
+      const mins = Math.round((d.getTime() - Date.now()) / 60000);
+      const hm = d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+      if (mins > 0 && mins <= 180) return `${hm} (en ${mins} min)`;
+      return d.toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function buildNavUrl(order) {
+      const d = order.delivery || {};
+      if (d.destination_lat != null && d.destination_lng != null) {
+        return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d.destination_lat + ',' + d.destination_lng)}`;
+      }
+      if (order.gps_maps_url && /^https?:\/\//i.test(order.gps_maps_url)) {
+        return order.gps_maps_url;
+      }
+      if (order.address_line && order.address_line !== 'Sin dirección registrada') {
+        return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address_line + ', Peru')}`;
+      }
+      return '';
+    }
+
+    function cleanPhoneDigits(phone) {
+      const digits = String(phone || '').replace(/\D+/g, '');
+      if (!digits) return '';
+      return digits.length === 9 ? `51${digits}` : digits;
+    }
+
+    function setFilter(next) {
+      activeFilter = next;
+      const styles = {
+        active: 'rounded-xl py-2 text-xs font-extrabold transition bg-[#0F352E] text-white',
+        idle: 'rounded-xl py-2 text-xs font-extrabold transition text-slate-600 hover:bg-slate-50'
+      };
+      document.getElementById('tabActive').className = next === 'active' ? styles.active : styles.idle;
+      document.getElementById('tabDelivered').className = next === 'delivered' ? styles.active : styles.idle;
+      document.getElementById('tabAll').className = next === 'all' ? styles.active : styles.idle;
+      renderList();
+    }
+
+    function isDeliveredOrCancelled(order) {
+      const st = order?.delivery?.status || 'pending';
+      return st === 'delivered' || st === 'cancelled';
+    }
+
+    function renderList() {
+      const activeOrders = allOrders.filter((o) => !isDeliveredOrCancelled(o));
+      const deliveredOrders = allOrders.filter((o) => o?.delivery?.status === 'delivered');
+
+      document.getElementById('countActive').textContent = String(activeOrders.length);
+      document.getElementById('countDelivered').textContent = String(deliveredOrders.length);
+      document.getElementById('countAll').textContent = String(allOrders.length);
+
+      const list = activeFilter === 'active'
+        ? activeOrders
+        : activeFilter === 'delivered'
+          ? deliveredOrders
+          : allOrders;
+
+      const container = document.getElementById('ordersList');
+      const empty = document.getElementById('ordersEmpty');
+
+      if (!list.length) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      container.innerHTML = list.map((order) => {
+        const d = order.delivery || {};
+        const meta = STATUS_META[d.status] || STATUS_META.pending;
+        const navUrl = buildNavUrl(order);
+        const isLiveHere = gpsWatchId !== null && gpsActiveOrderId === order.id;
+        const itemsText = (order.items || []).map((i) => `${i.quantity}x ${i.title}`).join(', ');
+        return `
+          <article class="rounded-2xl border ${isLiveHere ? 'border-emerald-400 ring-2 ring-emerald-200' : 'border-[#E7E5DF]'} bg-white p-4 shadow-xs space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-base font-extrabold text-[#0F352E]">Pedido #${escapeHtml(order.display_id || order.id.slice(0, 8))}</span>
+                  <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${meta.badge}">${escapeHtml(meta.label)}</span>
+                  ${isLiveHere ? '<span class="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">GPS en vivo</span>' : ''}
+                </div>
+                <p class="mt-1 text-sm font-bold text-slate-800">${escapeHtml(order.customer_name)}</p>
+                <p class="mt-0.5 text-xs text-slate-600">${escapeHtml(d.destination_label || order.address_line)}</p>
+                ${order.gps_reference ? `<p class="mt-0.5 text-[11px] font-medium text-[#F36F21]">Ref: ${escapeHtml(order.gps_reference)}</p>` : ''}
+              </div>
+              <div class="text-right shrink-0">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">ETA</span>
+                <span class="text-xs font-extrabold text-[#0F352E]">${escapeHtml(formatEta(d.eta))}</span>
+              </div>
+            </div>
+
+            ${itemsText ? `<div class="rounded-xl bg-[#FAF8F4] px-3 py-2 text-xs text-slate-600 font-medium">${escapeHtml(itemsText)}</div>` : ''}
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button type="button" onclick="openDetail('${order.id}')"
+                      class="flex-1 rounded-xl bg-[#0F352E] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#164A40] transition">
+                Gestionar entrega
+              </button>
+              ${navUrl ? `<a href="${escapeHtml(navUrl)}" target="_blank" rel="noopener noreferrer" class="rounded-xl border border-[#E7E5DF] bg-white px-3.5 py-2.5 text-xs font-bold text-[#0F352E] hover:bg-slate-50">Ruta Maps</a>` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openDetail(orderId) {
+      selectedOrderId = orderId;
+      document.getElementById('listSection').classList.add('hidden');
+      document.getElementById('detailSection').classList.remove('hidden');
+      renderDetail();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeDetail() {
+      selectedOrderId = null;
+      document.getElementById('detailSection').classList.add('hidden');
+      document.getElementById('listSection').classList.remove('hidden');
+      renderList();
+    }
+
+    function renderDetail() {
+      if (!selectedOrderId) return;
+      const order = allOrders.find((o) => o.id === selectedOrderId);
+      if (!order) {
+        closeDetail();
+        return;
+      }
+      const d = order.delivery || {};
+      const meta = STATUS_META[d.status] || STATUS_META.pending;
+      const navUrl = buildNavUrl(order);
+      const waDigits = cleanPhoneDigits(order.customer_phone);
+      const isLiveHere = gpsWatchId !== null && gpsActiveOrderId === order.id;
+
+      const mapLat = d.current_lat ?? d.destination_lat;
+      const mapLng = d.current_lng ?? d.destination_lng;
+      const mapEmbed = (mapLat != null && mapLng != null)
+        ? `<iframe title="Mapa de entrega" src="https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(`${mapLng - 0.01},${mapLat - 0.01},${mapLng + 0.01},${mapLat + 0.01}`)}&layer=mapnik&marker=${encodeURIComponent(`${mapLat},${mapLng}`)}" class="h-48 w-full border-0" loading="lazy"></iframe>`
+        : `<div class="flex h-32 items-center justify-center bg-slate-50 px-4 text-center text-xs text-slate-500">Activa el GPS en vivo para mostrar tu posición en el mapa.</div>`;
+
+      const statusButtons = COURIER_ACTIONS.map((act) => {
+        const isCurrent = d.status === act.status;
+        return `
+          <button type="button" onclick="updateDeliveryStatus('${order.id}', '${act.status}')"
+                  class="flex flex-col items-start rounded-2xl border p-3.5 text-left transition ${
+                    isCurrent
+                      ? 'border-[#F36F21] bg-[#FFF5EE] ring-2 ring-[#F36F21]/25'
+                      : 'border-[#E7E5DF] bg-white hover:border-[#0F352E]/40'
+                  }">
+            <span class="text-sm font-extrabold ${isCurrent ? 'text-[#F36F21]' : 'text-[#0F352E]'}">${escapeHtml(act.label)}</span>
+            <span class="mt-0.5 text-[11px] font-medium text-slate-500">${escapeHtml(act.desc)}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('detailContent').innerHTML = `
+        <!-- Header Card -->
+        <section class="rounded-2xl border border-[#E7E5DF] bg-white p-4 shadow-xs space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Entrega activa</span>
+              <h2 class="text-xl font-extrabold text-[#0F352E]">Pedido #${escapeHtml(order.display_id || order.id.slice(0, 8))}</h2>
+            </div>
+            <span class="rounded-full px-3 py-1 text-xs font-extrabold ${meta.badge}">${escapeHtml(meta.label)}</span>
+          </div>
+
+          <div class="rounded-xl bg-[#FAF8F4] p-3 text-xs space-y-1">
+            <div class="font-extrabold text-sm text-[#0F352E]">${escapeHtml(order.customer_name)}</div>
+            <div class="text-slate-600">${escapeHtml(d.destination_label || order.address_line)}</div>
+            ${order.gps_reference ? `<div class="font-semibold text-[#F36F21]">Referencia: ${escapeHtml(order.gps_reference)}</div>` : ''}
+            <div class="pt-1 text-slate-500">Productos: ${escapeHtml((order.items || []).map((i) => `${i.quantity}x ${i.title}`).join(', ') || 'Sin detalle')}</div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            ${navUrl ? `<a href="${escapeHtml(navUrl)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center rounded-xl bg-[#0F352E] px-3 py-2.5 text-xs font-extrabold text-white hover:bg-[#164A40]">Abrir Google Maps</a>` : ''}
+            ${order.customer_phone ? `<a href="tel:${escapeHtml(order.customer_phone)}" class="flex items-center justify-center rounded-xl border border-[#E7E5DF] bg-white px-3 py-2.5 text-xs font-bold text-[#0F352E] hover:bg-slate-50">Llamar cliente</a>` : ''}
+            ${waDigits ? `<a href="https://wa.me/${encodeURIComponent(waDigits)}?text=${encodeURIComponent('Hola, soy el repartidor de Fancy Pets con tu pedido #' + (order.display_id || ''))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100">WhatsApp cliente</a>` : ''}
+          </div>
+        </section>
+
+        <!-- LIVE GPS TRACKER -->
+        <section class="rounded-2xl border ${isLiveHere ? 'border-emerald-300 bg-emerald-50/40' : 'border-[#E7E5DF] bg-white'} p-4 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-[#0F352E]">GPS en vivo (tipo InDrive)</h3>
+              <p id="liveGpsText" class="text-xs text-slate-500">
+                ${isLiveHere
+                  ? 'Transmitiendo tu posición automáticamente al cliente.'
+                  : (d.current_location ? `Última ubicación: ${escapeHtml(d.current_location)}` : 'Activa el GPS para que el cliente vea por dónde vas.')}
+              </p>
+            </div>
+            ${isLiveHere ? '<span class="h-3 w-3 rounded-full bg-emerald-500 gps-live-ring shrink-0"></span>' : ''}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onclick="toggleLiveGps('${order.id}')"
+                    class="w-full rounded-xl px-4 py-3 text-xs font-extrabold text-white transition ${
+                      isLiveHere ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
+                    }">
+              ${isLiveHere ? 'Detener GPS en vivo' : 'Activar GPS en vivo'}
+            </button>
+            <button type="button" onclick="sendSingleGpsPing('${order.id}')"
+                    class="w-full rounded-xl border border-[#E7E5DF] bg-white px-4 py-3 text-xs font-extrabold text-[#0F352E] hover:bg-slate-50 transition">
+              Enviar ubicación ahora
+            </button>
+          </div>
+
+          <div class="overflow-hidden rounded-xl border border-slate-200">${mapEmbed}</div>
+        </section>
+
+        <!-- STATUS ACTIONS -->
+        <section class="rounded-2xl border border-[#E7E5DF] bg-white p-4 shadow-xs space-y-3">
+          <h3 class="text-sm font-extrabold text-[#0F352E]">Actualizar estado del pedido</h3>
+          <div class="grid grid-cols-2 gap-2.5">${statusButtons}</div>
+        </section>
+
+        <!-- QUICK ETA -->
+        <section class="rounded-2xl border border-[#E7E5DF] bg-white p-4 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-[#0F352E]">Tiempo estimado de llegada (ETA)</h3>
+            <span class="text-xs font-bold text-[#F36F21]">${escapeHtml(formatEta(d.eta))}</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" onclick="setQuickEta('${order.id}', 10)" class="rounded-xl border border-[#E7E5DF] bg-[#FAF8F4] py-2.5 text-xs font-extrabold text-[#0F352E] hover:border-[#F36F21]">+10 min</button>
+            <button type="button" onclick="setQuickEta('${order.id}', 20)" class="rounded-xl border border-[#E7E5DF] bg-[#FAF8F4] py-2.5 text-xs font-extrabold text-[#0F352E] hover:border-[#F36F21]">+20 min</button>
+            <button type="button" onclick="setQuickEta('${order.id}', 30)" class="rounded-xl border border-[#E7E5DF] bg-[#FAF8F4] py-2.5 text-xs font-extrabold text-[#0F352E] hover:border-[#F36F21]">+30 min</button>
+            <button type="button" onclick="setQuickEta('${order.id}', 45)" class="rounded-xl border border-[#E7E5DF] bg-[#FAF8F4] py-2.5 text-xs font-extrabold text-[#0F352E] hover:border-[#F36F21]">+45 min</button>
+          </div>
+        </section>
+
+        <!-- QUICK NOTE -->
+        <section class="rounded-2xl border border-[#E7E5DF] bg-white p-4 shadow-xs space-y-3">
+          <h3 class="text-sm font-extrabold text-[#0F352E]">Mensaje rápido para el cliente</h3>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="sendQuickNote('${order.id}', 'Saliendo de tienda con tu pedido.')" class="rounded-full bg-[#FAF8F4] border border-[#E7E5DF] px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:border-[#F36F21]">Saliendo de tienda</button>
+            <button type="button" onclick="sendQuickNote('${order.id}', 'Estoy a 5 minutos de tu dirección.')" class="rounded-full bg-[#FAF8F4] border border-[#E7E5DF] px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:border-[#F36F21]">A 5 minutos</button>
+            <button type="button" onclick="sendQuickNote('${order.id}', 'Ya estoy en la puerta con tu pedido.')" class="rounded-full bg-[#FAF8F4] border border-[#E7E5DF] px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:border-[#F36F21]">Estoy en la puerta</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="customCourierNote" type="text" placeholder="Escribe una referencia para el cliente..."
+                   value="${escapeHtml(d.notes || '')}"
+                   class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-900 outline-none focus:border-[#F36F21]">
+            <button type="button" onclick="sendQuickNote('${order.id}', document.getElementById('customCourierNote').value)"
+                    class="rounded-xl bg-[#F36F21] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#e05e10]">
+              Enviar
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    async function patchDelivery(orderId, payload, toastMsg = '') {
+      const res = await apiFetch(`/delivery-api/orders/${encodeURIComponent(orderId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.message || 'No se pudo actualizar la entrega.', 'error');
+        return false;
+      }
+      const idx = allOrders.findIndex((o) => o.id === orderId);
+      if (idx >= 0 && data.delivery) {
+        allOrders[idx] = { ...allOrders[idx], delivery: data.delivery };
+      }
+      if (selectedOrderId === orderId) renderDetail();
+      else renderList();
+      if (toastMsg) showToast(toastMsg);
+      return true;
+    }
+
+    async function updateDeliveryStatus(orderId, status) {
+      if (status === 'delivered' && !confirm('¿Confirmas que el pedido fue entregado al cliente?')) {
+        return;
+      }
+      const ok = await patchDelivery(orderId, { status }, `Estado actualizado: ${STATUS_META[status]?.label || status}`);
+      if (ok && status === 'delivered' && gpsActiveOrderId === orderId) {
+        stopLiveGps();
+      }
+    }
+
+    async function setQuickEta(orderId, minutes) {
+      const eta = new Date(Date.now() + minutes * 60000).toISOString();
+      await patchDelivery(orderId, { eta }, `ETA actualizado: +${minutes} min`);
+    }
+
+    async function sendQuickNote(orderId, text) {
+      const clean = String(text || '').trim();
+      if (!clean) {
+        showToast('Escribe un mensaje primero.', 'error');
+        return;
+      }
+      await patchDelivery(orderId, { notes: clean, note: clean }, 'Mensaje enviado al cliente.');
+    }
+
+    async function resolveLabel(lat, lng) {
+      const now = Date.now();
+      if (lastGeoLabel && now - lastGeoAt < 45000) return lastGeoLabel;
+      let label = `Lat ${lat.toFixed(5)}, Lng ${lng.toFixed(5)}`;
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 5000);
+        const resp = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=es`,
+          { signal: ctrl.signal }
+        );
+        clearTimeout(timer);
+        if (resp.ok) {
+          const geo = await resp.json();
+          const a = geo?.address || {};
+          const street = [a.road || a.pedestrian || a.residential, a.house_number].filter(Boolean).join(' ');
+          const area = a.suburb || a.city_district || a.town || a.city || '';
+          const composed = [street, area].filter(Boolean).join(', ');
+          if (composed) label = composed;
+        }
+      } catch {}
+      lastGeoLabel = label;
+      lastGeoAt = now;
+      return label;
+    }
+
+    async function pushPosition(orderId, coords, silent = false) {
+      const lat = coords.latitude;
+      const lng = coords.longitude;
+      const label = await resolveLabel(lat, lng);
+      const order = allOrders.find((o) => o.id === orderId);
+      const payload = {
+        current_lat: Number(lat.toFixed(6)),
+        current_lng: Number(lng.toFixed(6)),
+        current_location: label
+      };
+      if (order && ['pending', 'confirmed', 'preparing', 'ready', 'picked_up'].includes(order.delivery?.status || 'pending')) {
+        payload.status = 'on_the_way';
+      }
+      const ok = await patchDelivery(orderId, payload, silent ? '' : 'Ubicación GPS enviada al cliente.');
+      if (ok) {
+        lastGpsSentAt = Date.now();
+        const banner = document.getElementById('globalGpsBanner');
+        if (banner) {
+          const hhmm = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          banner.textContent = `GPS en vivo · ${label} (${hhmm})`;
+        }
+      }
+    }
+
+    function sendSingleGpsPing(orderId) {
+      if (!('geolocation' in navigator) || !window.isSecureContext) {
+        showToast('Se requiere HTTPS y permiso de ubicación para usar el GPS.', 'error');
+        return;
+      }
+      showToast('Obteniendo señal GPS...', 'info');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => pushPosition(orderId, pos.coords, false),
+        (err) => showToast(err.code === 1 ? 'Permiso de ubicación denegado.' : 'No se pudo obtener tu GPS.', 'error'),
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      );
+    }
+
+    function stopLiveGps() {
+      if (gpsWatchId !== null && 'geolocation' in navigator) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+      }
+      gpsWatchId = null;
+      gpsActiveOrderId = null;
+      const banner = document.getElementById('globalGpsBanner');
+      if (banner) banner.textContent = 'Listo para repartir';
+      if (selectedOrderId) renderDetail();
+      else renderList();
+    }
+
+    function toggleLiveGps(orderId) {
+      if (gpsWatchId !== null && gpsActiveOrderId === orderId) {
+        stopLiveGps();
+        showToast('GPS en vivo detenido.', 'info');
+        return;
+      }
+      if (!('geolocation' in navigator) || !window.isSecureContext) {
+        showToast('Se requiere HTTPS y permiso de ubicación para el GPS en vivo.', 'error');
+        return;
+      }
+      stopLiveGps();
+      gpsActiveOrderId = orderId;
+      lastGpsSentAt = 0;
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const now = Date.now();
+          if (now - lastGpsSentAt >= 12000) {
+            pushPosition(orderId, pos.coords, lastGpsSentAt !== 0);
+          }
+        },
+        (err) => {
+          showToast(err.code === 1 ? 'Permiso de ubicación denegado.' : 'Error de señal GPS.', 'error');
+          stopLiveGps();
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
+      );
+      const banner = document.getElementById('globalGpsBanner');
+      if (banner) banner.textContent = 'GPS en vivo activado...';
+      renderDetail();
+      showToast('GPS en vivo activado. Mantén esta pantalla abierta durante el recorrido.');
+    }
+
+    async function loadOrders(showNotice = false) {
+      const res = await apiFetch('/delivery-api/orders');
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+      allOrders = Array.isArray(data.orders) ? data.orders : [];
+      const scopeHint = document.getElementById('scopeHint');
+      if (scopeHint) {
+        scopeHint.textContent = data.scope === 'all'
+          ? 'Vista de administrador: viendo todos los pedidos activos'
+          : 'Pedidos asignados a tu cuenta de repartidor';
+      }
+      if (selectedOrderId) renderDetail();
+      else renderList();
+      if (showNotice) showToast('Entregas actualizadas.');
+    }
+
+    async function bootstrap() {
+      if (!token) {
+        showLogin();
+        return;
+      }
+      const meRes = await apiFetch('/delivery-api/me');
+      if (!meRes.ok) {
+        showLogin();
+        return;
+      }
+      const meData = await meRes.json().catch(() => ({}));
+      currentUser = meData.user || null;
+      if (!currentUser) {
+        showLogin();
+        return;
+      }
+
+      const fullName = [currentUser.first_name, currentUser.last_name].filter(Boolean).join(' ').trim() || currentUser.email;
+      const initials = fullName.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'FP';
+      document.getElementById('userName').textContent = fullName;
+      document.getElementById('userInitials').textContent = initials;
+      document.getElementById('userRoleBadge').textContent = currentUser.is_courier ? 'Repartidor' : 'Admin';
+      const shortcut = document.getElementById('adminShortcut');
+      if (shortcut) {
+        if (currentUser.is_admin) shortcut.classList.remove('hidden');
+        else shortcut.classList.add('hidden');
+      }
+
+      showApp();
+      await loadOrders(false);
+
+      if (refreshTimer) clearInterval(refreshTimer);
+      refreshTimer = setInterval(() => {
+        if (token) loadOrders(false);
+      }, 25000);
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const err = document.getElementById('loginError');
+      const btn = document.getElementById('loginSubmitBtn');
+      if (err) err.classList.add('hidden');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Ingresando...';
+      }
+      try {
+        const res = await fetch('/auth/user/emailpass', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.token) {
+          if (err) {
+            err.textContent = data.message || 'Correo o contraseña incorrectos.';
+            err.classList.remove('hidden');
+          }
+          return;
+        }
+        token = data.token;
+        localStorage.setItem(TOKEN_KEY, token);
+        document.getElementById('loginPassword').value = '';
+        await bootstrap();
+      } catch {
+        if (err) {
+          err.textContent = 'No se pudo conectar con el servidor.';
+          err.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Ingresar a mis entregas';
+        }
+      }
+    });
+
+    bootstrap();
+  </script>
+</body>
+</html>

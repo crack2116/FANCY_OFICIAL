@@ -24,6 +24,24 @@ export const DELIVERY_STATUSES = [
 
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number]
 
+export const COURIER_ALLOWED_STATUSES = [
+  "picked_up",
+  "on_the_way",
+  "arriving",
+  "delivered",
+] as const
+
+export type CourierAllowedStatus = (typeof COURIER_ALLOWED_STATUSES)[number]
+
+export function isCourierAllowedStatus(
+  value: unknown
+): value is CourierAllowedStatus {
+  return (
+    typeof value === "string" &&
+    (COURIER_ALLOWED_STATUSES as readonly string[]).includes(value)
+  )
+}
+
 export type DeliveryTimelineEvent = {
   status: DeliveryStatus
   label: string
@@ -34,6 +52,8 @@ export type DeliveryTimelineEvent = {
 
 export type DeliveryInfo = {
   status: DeliveryStatus
+  courier_user_id: string | null
+  courier_email: string | null
   courier_name: string | null
   courier_phone: string | null
   vehicle: string | null
@@ -145,6 +165,8 @@ export function normalizeDelivery(value: unknown): DeliveryInfo {
 
   return {
     status: isDeliveryStatus(raw.status) ? raw.status : "pending",
+    courier_user_id: cleanString(raw.courier_user_id, 120),
+    courier_email: cleanString(raw.courier_email, 200),
     courier_name: cleanString(raw.courier_name),
     courier_phone: cleanString(raw.courier_phone),
     vehicle: cleanString(raw.vehicle),
@@ -221,6 +243,14 @@ export function applyDeliveryUpdate(
   return {
     ...current,
     status: nextStatus,
+    courier_user_id:
+      input.courier_user_id !== undefined
+        ? cleanString(input.courier_user_id, 120)
+        : current.courier_user_id,
+    courier_email:
+      input.courier_email !== undefined
+        ? cleanString(input.courier_email, 200)
+        : current.courier_email,
     courier_name:
       input.courier_name !== undefined
         ? cleanString(input.courier_name)
@@ -267,5 +297,30 @@ export function applyDeliveryUpdate(
     updated_by: actorId || current.updated_by,
     delivered_at: deliveredAt,
     cancelled_at: cancelledAt,
+  }
+}
+
+
+export function hydrateDeliveryWithOrderGps(
+  orderMetadata: Record<string, unknown> | null | undefined
+): DeliveryInfo {
+  const meta = orderMetadata || {}
+  const base = normalizeDelivery(meta.delivery)
+  const gps =
+    meta.fancypets_gps_location &&
+    typeof meta.fancypets_gps_location === "object"
+      ? (meta.fancypets_gps_location as Record<string, unknown>)
+      : null
+
+  if (!gps) {
+    return base
+  }
+
+  return {
+    ...base,
+    destination_label: base.destination_label || cleanString(gps.address),
+    destination_lat: base.destination_lat ?? cleanNumber(gps.latitude, -90, 90),
+    destination_lng:
+      base.destination_lng ?? cleanNumber(gps.longitude, -180, 180),
   }
 }

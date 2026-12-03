@@ -860,7 +860,13 @@
             <p class="text-[10px] text-slate-500 font-medium">Asigná motorizado, ruta, ETA y seguimiento de cada pedido.</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
-            <button onclick="loadMetrics()" class="px-3 py-1 rounded-xl bg-white border border-slate-200/80 text-[11px] font-bold text-slate-700 hover:bg-slate-50 shadow-2xs">
+            <button onclick="openCreateCourierModal()" class="px-3 py-1 rounded-xl bg-[#F36F21] text-white text-[11px] font-bold hover:bg-[#e05e10] shadow-2xs transition">
+              + Nuevo repartidor
+            </button>
+            <a href="/delivery" target="_blank" rel="noopener" class="px-3 py-1 rounded-xl bg-slate-900 text-white text-[11px] font-bold hover:bg-slate-800 shadow-2xs transition">
+              Portal /delivery
+            </a>
+            <button onclick="loadMetrics(); loadCouriers(true);" class="px-3 py-1 rounded-xl bg-white border border-slate-200/80 text-[11px] font-bold text-slate-700 hover:bg-slate-50 shadow-2xs">
               ↻ Actualizar
             </button>
           </div>
@@ -882,6 +888,19 @@
           <div class="rounded-2xl border border-amber-200/70 bg-amber-50/60 px-3 py-2.5 shadow-2xs">
             <p class="text-[9px] font-bold uppercase tracking-wide text-amber-500">Sin asignar</p>
             <p id="deliveryStatsUnassigned" class="text-[20px] font-extrabold text-amber-700">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs px-4 py-3 mb-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <h3 class="text-[11px] font-extrabold text-slate-800">Cuentas de repartidores (/delivery)</h3>
+              <p class="text-[9.5px] text-slate-400">Solo ven los pedidos asignados a su cuenta y no tienen acceso al panel administrativo.</p>
+            </div>
+            <span id="deliveryCouriersCount" class="text-[10px] font-bold text-slate-500">0 repartidores</span>
+          </div>
+          <div id="deliveryCouriersStrip" class="flex flex-wrap gap-1.5 text-[10px] text-slate-400">
+            Cargando repartidores...
           </div>
         </div>
 
@@ -1998,6 +2017,23 @@
       return response;
     }
 
+    async function checkCourierRedirect(activeToken) {
+      try {
+        const dRes = await fetch(resolveApiUrl('/delivery-api/me'), {
+          headers: { Authorization: `Bearer ${activeToken}` }
+        });
+        if (!dRes.ok) return false;
+        const dData = await dRes.json().catch(() => ({}));
+        if (dData?.is_courier) {
+          localStorage.setItem('fancy_delivery_token', activeToken);
+          setToken('');
+          window.location.href = '/delivery';
+          return true;
+        }
+      } catch {}
+      return false;
+    }
+
     async function bootstrap() {
       syncConnectionInputs();
       if (!token) {
@@ -2006,8 +2042,24 @@
       }
       try {
         const me = await apiFetch('/admin/users/me');
+        if (me.status === 403) {
+          const redirected = await checkCourierRedirect(token);
+          if (redirected) return;
+          setToken('');
+          showLogin('Esta cuenta no tiene permisos de administrador. Si eres repartidor, ingresa en /delivery.');
+          return;
+        }
         if (!me.ok) {
           showLogin('Tu sesión expiró. Ingresá de nuevo.');
+          return;
+        }
+        const meData = await me.json().catch(() => ({}));
+        const role = String(meData?.user?.metadata?.role || '').toLowerCase();
+        if (role === 'delivery' || role === 'courier') {
+          const redirected = await checkCourierRedirect(token);
+          if (redirected) return;
+          setToken('');
+          showLogin('Esta cuenta es de repartidor. Ingresa al portal en /delivery.');
           return;
         }
       } catch (err) {
@@ -2053,6 +2105,24 @@
                 error.classList.remove('hidden');
               }
               return;
+            }
+            const meCheck = await fetch(resolveApiUrl('/admin/users/me'), {
+              headers: { Authorization: `Bearer ${data.token}` }
+            });
+            if (meCheck.status === 403) {
+              const redirected = await checkCourierRedirect(data.token);
+              if (redirected) return;
+              if (error) {
+                error.textContent = 'Esta cuenta no tiene acceso al panel administrativo. Si eres repartidor, ingresa en /delivery.';
+                error.classList.remove('hidden');
+              }
+              return;
+            }
+            const meJson = meCheck.ok ? await meCheck.json().catch(() => ({})) : {};
+            const meRole = String(meJson?.user?.metadata?.role || '').toLowerCase();
+            if (meRole === 'delivery' || meRole === 'courier') {
+              const redirected = await checkCourierRedirect(data.token);
+              if (redirected) return;
             }
             setToken(data.token);
             document.getElementById('loginPassword').value = '';
@@ -2416,6 +2486,7 @@
       }
 
       if (viewId === 'delivery') {
+        loadCouriers();
         renderDeliveryView();
       }
 
@@ -3267,6 +3338,186 @@
       }).join('');
     }
 
+    let allCouriers = [];
+    let couriersLoaded = false;
+
+    async function loadCouriers(force = false) {
+      if (couriersLoaded && !force) {
+        renderCouriersStrip();
+        return allCouriers;
+      }
+      try {
+        const res = await apiFetch('/admin/couriers');
+        if (!res.ok) {
+          renderCouriersStrip();
+          return allCouriers;
+        }
+        const data = await res.json().catch(() => ({}));
+        allCouriers = Array.isArray(data.couriers) ? data.couriers : [];
+        couriersLoaded = true;
+        renderCouriersStrip();
+      } catch (err) {
+        console.error('Error loading couriers:', err);
+      }
+      return allCouriers;
+    }
+
+    function renderCouriersStrip() {
+      const strip = document.getElementById('deliveryCouriersStrip');
+      const countEl = document.getElementById('deliveryCouriersCount');
+      if (countEl) {
+        countEl.textContent = `${allCouriers.length} ${allCouriers.length === 1 ? 'repartidor' : 'repartidores'}`;
+      }
+      if (!strip) return;
+      if (!allCouriers.length) {
+        strip.innerHTML = `<span class="text-[10px] text-slate-400">Aún no hay repartidores registrados. Crea una cuenta con "+ Nuevo repartidor" para asignarle pedidos en /delivery.</span>`;
+        return;
+      }
+      strip.innerHTML = allCouriers.map((c) => {
+        const vehicleInfo = [c.vehicle, c.plate].filter(Boolean).join(' · ');
+        return `
+          <div class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px]">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+            <span class="font-bold text-slate-800">${escapeHtml(c.full_name || c.email)}</span>
+            <span class="text-slate-400">${escapeHtml(c.email)}</span>
+            ${vehicleInfo ? `<span class="rounded-md bg-white px-1.5 py-0.5 text-[9px] font-semibold text-slate-500 border border-slate-200/70">${escapeHtml(vehicleInfo)}</span>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openCreateCourierModal() {
+      openModal('Nuevo repartidor (Portal /delivery)', `
+        <div class="space-y-3">
+          <p class="text-[10.5px] text-slate-500">Esta cuenta podrá iniciar sesión en <span class="font-mono font-bold text-slate-700">/delivery</span> con su correo y contraseña. Solo verá los pedidos que le asignes.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="text-[10px] font-bold text-slate-600">Nombre *
+              <input id="newCourierFirstName" type="text" placeholder="Ej. Carlos" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700 outline-none focus:border-[#F99C32]">
+            </label>
+            <label class="text-[10px] font-bold text-slate-600">Apellido
+              <input id="newCourierLastName" type="text" placeholder="Ej. Mendoza" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700 outline-none focus:border-[#F99C32]">
+            </label>
+            <label class="text-[10px] font-bold text-slate-600">Correo electrónico *
+              <input id="newCourierEmail" type="email" placeholder="repartidor@fancypets.pe" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700 outline-none focus:border-[#F99C32]">
+            </label>
+            <label class="text-[10px] font-bold text-slate-600">Contraseña (mín. 6 caracteres) *
+              <input id="newCourierPassword" type="password" placeholder="••••••••" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700 outline-none focus:border-[#F99C32]">
+            </label>
+            <label class="text-[10px] font-bold text-slate-600">Teléfono
+              <input id="newCourierPhone" type="tel" placeholder="+51 999 999 999" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700 outline-none focus:border-[#F99C32]">
+            </label>
+            <label class="text-[10px] font-bold text-slate-600">Vehículo
+              <input id="newCourierVehicle" type="text" placeholder="Moto / bicicleta / auto" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700 outline-none focus:border-[#F99C32]">
+            </label>
+            <label class="sm:col-span-2 text-[10px] font-bold text-slate-600">Placa
+              <input id="newCourierPlate" type="text" placeholder="ABC-123" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700 outline-none focus:border-[#F99C32]">
+            </label>
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-[11px] font-bold hover:bg-slate-50 transition">Cancelar</button>
+            <button type="button" id="submitCreateCourierBtn" onclick="submitCreateCourier()" class="px-3 py-2 rounded-xl bg-[#F36F21] text-white text-[11px] font-bold hover:bg-[#e05e10] transition">Crear repartidor</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function submitCreateCourier() {
+      const val = (id) => (document.getElementById(id)?.value || '').trim();
+      const payload = {
+        first_name: val('newCourierFirstName'),
+        last_name: val('newCourierLastName'),
+        email: val('newCourierEmail').toLowerCase(),
+        password: document.getElementById('newCourierPassword')?.value || '',
+        phone: val('newCourierPhone'),
+        vehicle: val('newCourierVehicle'),
+        plate: val('newCourierPlate'),
+      };
+      if (!payload.first_name) {
+        showToast('Ingresa el nombre del repartidor.', 'error');
+        return;
+      }
+      if (!payload.email || !payload.email.includes('@')) {
+        showToast('Ingresa un correo electrónico válido.', 'error');
+        return;
+      }
+      if (payload.password.length < 6) {
+        showToast('La contraseña debe tener al menos 6 caracteres.', 'error');
+        return;
+      }
+      const btn = document.getElementById('submitCreateCourierBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Creando...';
+      }
+      try {
+        const res = await apiFetch('/admin/couriers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showToast(data.message || 'No se pudo crear el repartidor.', 'error');
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Crear repartidor';
+          }
+          return;
+        }
+        if (data.courier) {
+          allCouriers = [data.courier, ...allCouriers.filter((c) => c.id !== data.courier.id)];
+          couriersLoaded = true;
+          renderCouriersStrip();
+        }
+        closeModal();
+        showToast('Repartidor creado. Ya puede ingresar en /delivery.');
+      } catch (err) {
+        console.error(err);
+        showToast('Error de conexión al crear el repartidor.', 'error');
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Crear repartidor';
+        }
+      }
+    }
+
+    function buildCourierSelectOptions(selectedUserId, selectedEmail) {
+      const normEmail = String(selectedEmail || '').trim().toLowerCase();
+      const base = `<option value="">-- Asignación manual (sin cuenta /delivery) --</option>`;
+      const items = allCouriers.map((c) => {
+        const isSelected = (selectedUserId && c.id === selectedUserId) ||
+          (!selectedUserId && normEmail && String(c.email || '').toLowerCase() === normEmail);
+        const label = [c.full_name || c.email, c.email, c.plate].filter(Boolean).join(' · ');
+        return `<option value="${escapeHtml(c.id)}" ${isSelected ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+      }).join('');
+      return base + items;
+    }
+
+    function applySelectedCourier() {
+      const select = document.getElementById('deliveryCourierSelect');
+      const userIdInput = document.getElementById('deliveryCourierUserId');
+      const emailInput = document.getElementById('deliveryCourierEmail');
+      if (!select) return;
+      const courierId = select.value;
+      if (!courierId) {
+        if (userIdInput) userIdInput.value = '';
+        if (emailInput) emailInput.value = '';
+        return;
+      }
+      const courier = allCouriers.find((c) => c.id === courierId);
+      if (!courier) return;
+      if (userIdInput) userIdInput.value = courier.id;
+      if (emailInput) emailInput.value = courier.email || '';
+      const nameInput = document.getElementById('deliveryCourierName');
+      const phoneInput = document.getElementById('deliveryCourierPhone');
+      const vehicleInput = document.getElementById('deliveryVehicle');
+      const plateInput = document.getElementById('deliveryPlate');
+      if (nameInput) nameInput.value = courier.full_name || courier.email || '';
+      if (phoneInput && courier.phone) phoneInput.value = courier.phone;
+      if (vehicleInput && courier.vehicle) vehicleInput.value = courier.vehicle;
+      if (plateInput && courier.plate) plateInput.value = courier.plate;
+    }
+
     function openDeliveryEditor(orderId) {
       const order = allOrders.find((o) => o.id === orderId);
       if (!order) {
@@ -3292,6 +3543,11 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="sm:col-span-2 text-[10px] font-bold text-slate-600">Cuenta de repartidor (Portal /delivery)
+              <select id="deliveryCourierSelect" onchange="applySelectedCourier()" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700 outline-none focus:border-[#F99C32]">${buildCourierSelectOptions(delivery.courier_user_id, delivery.courier_email)}</select>
+              <input id="deliveryCourierUserId" type="hidden" value="${escapeHtml(delivery.courier_user_id || '')}">
+              <input id="deliveryCourierEmail" type="hidden" value="${escapeHtml(delivery.courier_email || '')}">
+            </label>
             <label class="text-[10px] font-bold text-slate-600">Estado del delivery
               <select id="deliveryStatus" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700 outline-none focus:border-[#F99C32]">${statusOptions}</select>
             </label>
@@ -3355,6 +3611,13 @@
           </div>
         </div>
       `);
+
+      if (!couriersLoaded) {
+        loadCouriers().then(() => {
+          const sel = document.getElementById('deliveryCourierSelect');
+          if (sel) sel.innerHTML = buildCourierSelectOptions(delivery.courier_user_id, delivery.courier_email);
+        });
+      }
     }
 
     function captureDeliveryCurrentGps() {
@@ -3454,6 +3717,8 @@
       }
       const payload = {
         status,
+        courier_user_id: value('deliveryCourierUserId') || null,
+        courier_email: value('deliveryCourierEmail') || null,
         courier_name: value('deliveryCourierName'),
         courier_phone: value('deliveryCourierPhone'),
         vehicle: value('deliveryVehicle'),
