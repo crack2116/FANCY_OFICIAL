@@ -2024,7 +2024,7 @@
         });
         if (!dRes.ok) return false;
         const dData = await dRes.json().catch(() => ({}));
-        if (dData?.is_courier) {
+        if (dData?.is_courier || dData?.user?.is_courier) {
           localStorage.setItem('fancy_delivery_token', activeToken);
           setToken('');
           window.location.href = '/delivery';

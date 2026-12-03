@@ -91,15 +91,54 @@ const ShippingAddress = ({
   }
 
   useEffect(() => {
-    // Ensure cart is not null and has a shipping_address before setting form data
-    if (cart && cart.shipping_address) {
-      setFormAddress(cart?.shipping_address, cart?.email)
-    }
-
-    if (cart && !cart.email && customer?.email) {
-      setFormAddress(undefined, customer.email)
-    }
-  }, [cart, customer?.email])
+    // Merge non-empty values from cart/customer without wiping user-typed fields
+    // when cart refreshes (for example right after saving GPS metadata).
+    setFormData((prevState: Record<string, string>) => {
+      const addr = cart?.shipping_address
+      return {
+        ...prevState,
+        "shipping_address.first_name":
+          prevState["shipping_address.first_name"] ||
+          addr?.first_name ||
+          customer?.first_name ||
+          "",
+        "shipping_address.last_name":
+          prevState["shipping_address.last_name"] ||
+          addr?.last_name ||
+          customer?.last_name ||
+          "",
+        "shipping_address.address_1":
+          prevState["shipping_address.address_1"] || addr?.address_1 || "",
+        "shipping_address.company":
+          prevState["shipping_address.company"] || addr?.company || "",
+        "shipping_address.postal_code":
+          prevState["shipping_address.postal_code"] || addr?.postal_code || "",
+        "shipping_address.city":
+          prevState["shipping_address.city"] || addr?.city || "",
+        "shipping_address.country_code":
+          prevState["shipping_address.country_code"] ||
+          addr?.country_code ||
+          defaultCountryCode,
+        "shipping_address.province":
+          prevState["shipping_address.province"] || addr?.province || "",
+        "shipping_address.phone":
+          prevState["shipping_address.phone"] ||
+          addr?.phone ||
+          customer?.phone ||
+          "",
+        email: prevState.email || cart?.email || customer?.email || "",
+      }
+    })
+  }, [
+    cart?.id,
+    cart?.shipping_address,
+    cart?.email,
+    customer?.email,
+    customer?.first_name,
+    customer?.last_name,
+    customer?.phone,
+    defaultCountryCode,
+  ])
 
   const handleChange = (
     e: React.ChangeEvent<

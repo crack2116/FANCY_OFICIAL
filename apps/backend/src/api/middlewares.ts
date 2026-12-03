@@ -462,6 +462,10 @@ export default defineMiddlewares({
       middlewares: [authenticate('user', ['session', 'bearer'])],
     },
     {
+      matcher: '/admin/*',
+      middlewares: [requireNonCourierAdmin],
+    },
+    {
       matcher: '/admin/couriers',
       method: ['GET', 'POST'],
       middlewares: [

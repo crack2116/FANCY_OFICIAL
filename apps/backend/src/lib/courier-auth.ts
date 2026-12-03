@@ -47,6 +47,12 @@ export async function requireNonCourierAdmin(
   res: MedusaResponse,
   next: MedusaNextFunction
 ) {
+  const actorId = (req as AuthenticatedMedusaRequest).auth_context?.actor_id
+  if (!actorId) {
+    next()
+    return
+  }
+
   try {
     const user = await resolveActorUser(req)
     if (isCourierUser(user)) {
